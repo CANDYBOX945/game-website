@@ -234,6 +234,7 @@
                 <div>分數: <span id="score">00000</span></div>
                 <div>最高分: <span id="highScore">00000</span></div>
                 <button type="button" class="mute-btn" id="muteBtn">🔊 音樂開</button>
+                <button type="button" class="mute-btn" id="tutorialBtn">❓ 教學</button>
             </div>
         </div>
 
@@ -693,6 +694,25 @@
 
         initClouds();
         render();
+    </script>
+    <script src="tutorial.js" onerror="const s=document.createElement('script');s.src='games/tutorial.js';document.body.appendChild(s);"></script>
+    <script>
+        const dinoTutorialConfig = {
+            gameId: 'dino',
+            title: '小恐龍跑酷教學',
+            animationType: 'jump',
+            steps: [
+                '按空白鍵、⬆️ 或點擊畫面讓小恐龍跳躍閃避仙人掌。',
+                '遇到較高的飛鳥時，按 ⬇️ 蹲下躲避。',
+                '跑得越遠速度越快，努力刷新最高分吧！'
+            ]
+        };
+
+        document.getElementById('tutorialBtn')?.addEventListener('click', () => {
+            window.GameTutorial?.open(dinoTutorialConfig);
+        });
+
+        window.GameTutorial?.init(dinoTutorialConfig);
     </script>
 </body>
 </html>

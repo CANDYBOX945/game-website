@@ -251,6 +251,7 @@
         <div class="control-bar">
             <button type="button" class="start-btn" id="startBtn">開始挑戰</button>
             <button type="button" class="mute-btn" id="muteBtn">🔊 音樂開</button>
+            <button type="button" class="mute-btn" id="tutorialBtn">❓ 教學</button>
             <div class="combo-badge" id="comboText"></div>
         </div>
 
@@ -461,6 +462,25 @@
 
         startBtn.addEventListener('click', startGame);
         createBoard();
+    </script>
+    <script src="tutorial.js" onerror="const s=document.createElement('script');s.src='games/tutorial.js';document.body.appendChild(s);"></script>
+    <script>
+        const moleTutorialConfig = {
+            gameId: 'whack-a-mole',
+            title: '打地鼠挑戰教學',
+            animationType: 'tap',
+            steps: [
+                '按下「開始挑戰」後，在 30 秒內快速點擊冒出地鼠 🐹 的洞口。',
+                '連續擊中可累積連擊加分，隨著時間推進地鼠出現速度會加快。',
+                '點空洞會中斷連擊，盡力衝高最高紀錄吧！'
+            ]
+        };
+
+        document.getElementById('tutorialBtn')?.addEventListener('click', () => {
+            window.GameTutorial?.open(moleTutorialConfig);
+        });
+
+        window.GameTutorial?.init(moleTutorialConfig);
     </script>
 </body>
 </html>

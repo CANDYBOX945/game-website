@@ -57,11 +57,11 @@
 
         .game-wrapper {
             width: 100%;
-            max-width: 420px;
+            max-width: 430px;
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 0.9rem;
+            gap: 0.75rem;
         }
 
         .top-bar {
@@ -80,14 +80,14 @@
 
         .score-panel {
             display: flex;
-            gap: 1rem;
+            gap: 0.85rem;
             align-items: center;
             flex-wrap: wrap;
             background-color: var(--panel-bg);
-            padding: 0.55rem 1.1rem;
+            padding: 0.5rem 1rem;
             border-radius: 10px;
             border: 1px solid rgba(255, 255, 255, 0.06);
-            font-size: 1rem;
+            font-size: 0.95rem;
         }
 
         .score-panel span {
@@ -96,31 +96,60 @@
             font-variant-numeric: tabular-nums;
         }
 
-        .mute-btn {
-            padding: 0.35rem 0.75rem;
+        .pill-btn {
+            padding: 0.35rem 0.72rem;
             border-radius: 7px;
             border: 1px solid rgba(255, 255, 255, 0.15);
             background-color: #334155;
-            color: var(--text-main);
+            color: var(--text-muted);
             cursor: pointer;
-            font-size: 0.85rem;
+            font-size: 0.82rem;
             font-weight: bold;
-            transition: background-color 0.2s;
+            transition: all 0.2s;
         }
 
-        .mute-btn:hover {
+        .pill-btn:hover {
             background-color: #475569;
+            color: var(--text-main);
+        }
+
+        .pill-btn.active {
+            background-color: var(--primary-color);
+            color: #0f172a;
+            border-color: transparent;
+        }
+
+        .pill-btn.light {
+            color: var(--text-main);
+        }
+
+        .diff-row {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+            justify-content: center;
         }
 
         .canvas-box {
             position: relative;
             width: 100%;
             aspect-ratio: 2 / 3;
-            max-height: 600px;
+            max-height: 580px;
             border-radius: 12px;
             overflow: hidden;
             border: 2px solid #334155;
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.5);
+            background-color: #090d16;
+        }
+
+        .canvas-box:fullscreen {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            max-height: none;
+            border-radius: 0;
+            border: none;
         }
 
         canvas {
@@ -129,6 +158,12 @@
             height: 100%;
             background-color: #090d16;
             cursor: pointer;
+        }
+
+        .canvas-box:fullscreen canvas {
+            width: auto;
+            height: 100vh;
+            max-width: 100vw;
         }
 
         .overlay {
@@ -204,11 +239,20 @@
             <div class="score-panel">
                 <div>分數: <span id="score">0</span></div>
                 <div>最高分: <span id="bestScore">0</span></div>
-                <button type="button" class="mute-btn" id="muteBtn">🔊 音樂開</button>
+                <button type="button" class="pill-btn light" id="muteBtn">🔊 音樂開</button>
+                <button type="button" class="pill-btn light" id="fullscreenBtn">⛶ 全螢幕</button>
+                <button type="button" class="pill-btn light" id="tutorialBtn">❓ 教學</button>
             </div>
         </div>
 
-        <div class="canvas-box">
+        <div class="diff-row">
+            <span style="font-size:0.84rem;color:var(--text-muted);">水管間距：</span>
+            <button type="button" class="pill-btn gap-btn" data-gap="176">寬鬆</button>
+            <button type="button" class="pill-btn gap-btn active" data-gap="148">經典</button>
+            <button type="button" class="pill-btn gap-btn" data-gap="124">挑戰</button>
+        </div>
+
+        <div class="canvas-box" id="canvasBox">
             <canvas id="gameCanvas" width="400" height="600"></canvas>
 
             <div class="overlay" id="overlay">
@@ -224,6 +268,7 @@
     <script src="sound.js" onerror="const s=document.createElement('script');s.src='games/sound.js';document.body.appendChild(s);"></script>
     <script>
         const canvas = document.getElementById('gameCanvas');
+        const canvasBox = document.getElementById('canvasBox');
         const ctx = canvas.getContext('2d');
         const scoreEl = document.getElementById('score');
         const bestScoreEl = document.getElementById('bestScore');
@@ -232,6 +277,8 @@
         const overlayDescEl = document.getElementById('overlayDesc');
         const startBtn = document.getElementById('startBtn');
         const muteBtn = document.getElementById('muteBtn');
+        const fullscreenBtn = document.getElementById('fullscreenBtn');
+        const gapBtns = document.querySelectorAll('.gap-btn');
         const backBtn = document.getElementById('backBtn');
 
         function updateMuteBtn() {
@@ -240,12 +287,35 @@
         }
 
         if (muteBtn) {
-            muteBtn.addEventListener('click', () => {
+            muteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
                 if (!window.soundFX) return;
                 window.soundFX.toggleMute();
                 updateMuteBtn();
             });
             updateMuteBtn();
+        }
+
+        function updateFullscreenBtn() {
+            if (!fullscreenBtn) return;
+            const isFs = document.fullscreenElement === canvasBox;
+            fullscreenBtn.textContent = isFs ? '🗗 離開全螢幕' : '⛶ 全螢幕';
+        }
+
+        if (fullscreenBtn && canvasBox) {
+            fullscreenBtn.addEventListener('click', async (e) => {
+                e.stopPropagation();
+                try {
+                    if (document.fullscreenElement === canvasBox) {
+                        await document.exitFullscreen();
+                    } else if (canvasBox.requestFullscreen) {
+                        await canvasBox.requestFullscreen();
+                    }
+                } catch {
+                    // 忽略部分環境不支援全螢幕的例外
+                }
+            });
+            document.addEventListener('fullscreenchange', updateFullscreenBtn);
         }
 
         if (backBtn) {
@@ -261,8 +331,19 @@
         const FLAP_VELOCITY = -430;
         const PIPE_SPEED = 175;
         const PIPE_WIDTH = 62;
-        const PIPE_GAP = 148;
+        let pipeGap = 148;
         const PIPE_SPAWN_INTERVAL = 1.48;
+
+        gapBtns.forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const nextGap = Number(btn.dataset.gap);
+                if (!nextGap) return;
+                gapBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                pipeGap = nextGap;
+            });
+        });
 
         const bird = {
             x: 96,
@@ -308,13 +389,13 @@
 
         function spawnPipe() {
             const minTopHeight = 56;
-            const maxTopHeight = PLAY_HEIGHT - PIPE_GAP - 56;
-            const topHeight = minTopHeight + Math.random() * (maxTopHeight - minTopHeight);
+            const maxTopHeight = PLAY_HEIGHT - pipeGap - 56;
+            const topHeight = minTopHeight + Math.random() * Math.max(20, maxTopHeight - minTopHeight);
 
             pipes.push({
                 x: canvas.width + 10,
                 topHeight,
-                bottomY: topHeight + PIPE_GAP,
+                bottomY: topHeight + pipeGap,
                 passed: false
             });
         }
@@ -543,6 +624,25 @@
         });
 
         render();
+    </script>
+    <script src="tutorial.js" onerror="const s=document.createElement('script');s.src='games/tutorial.js';document.body.appendChild(s);"></script>
+    <script>
+        const flappyTutorialConfig = {
+            gameId: 'flappy-bird',
+            title: 'Flappy Bird 玩法教學',
+            animationType: 'flap',
+            steps: [
+                '按空白鍵、⬆️ 或點擊／觸控畫面拍翅上升。',
+                '控制高度穿過上下水管縫隙，每通過一組得 1 分。',
+                '撞到水管或地面就會結束，可先選「寬鬆」間距練手感。'
+            ]
+        };
+
+        document.getElementById('tutorialBtn')?.addEventListener('click', () => {
+            window.GameTutorial?.open(flappyTutorialConfig);
+        });
+
+        window.GameTutorial?.init(flappyTutorialConfig);
     </script>
 </body>
 </html>
