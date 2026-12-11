@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打字速度挑戰 - GAME HUB</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --primary-color: #38bdf8;
+            --ok-color: #4ade80;
+            --err-color: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            text-decoration: none;
+            color: var(--text-main);
+            background-color: var(--panel-bg);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            background-color: #334155;
+            border-color: var(--primary-color);
+            transform: translateX(-3px);
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 680px;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .top-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.6rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--primary-color);
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 0.45rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 0.5rem 0.9rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background-color: var(--panel-bg);
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #334155;
+            color: var(--text-main);
+        }
+
+        .btn.active {
+            background-color: var(--primary-color);
+            color: #0f172a;
+            border-color: transparent;
+        }
+
+        .btn.action-light {
+            color: var(--text-main);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.65rem;
+        }
+
+        .stat-card {
+            background-color: var(--panel-bg);
+            padding: 0.7rem;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .stat-label {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+        }
+
+        .stat-val {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-top: 0.2rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .quote-box {
+            background-color: var(--panel-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 12px;
+            padding: 1.3rem;
+            font-size: 1.25rem;
+            line-height: 1.8;
+            letter-spacing: 0.5px;
+            user-select: none;
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
+        }
+
+        .char.correct {
+            color: var(--ok-color);
+        }
+
+        .char.incorrect {
+            color: var(--err-color);
+            background-color: rgba(244, 63, 94, 0.22);
+            border-radius: 3px;
+        }
+
+        .char.current {
+            border-bottom: 2px solid var(--primary-color);
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 95px;
+            background-color: #090d16;
+            color: var(--text-main);
+            border: 2px solid #334155;
+            border-radius: 12px;
+            padding: 0.9rem 1rem;
+            font-size: 1.05rem;
+            line-height: 1.5;
+            resize: none;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        textarea:focus {
+            border-color: var(--primary-color);
+        }
+
+        .result-msg {
+            min-height: 1.5rem;
+            text-align: center;
+            font-weight: bold;
+            color: var(--text-muted);
+        }
+
+        .result-msg.done {
+            color: var(--ok-color);
+        }
+
+        @media (max-width: 600px) {
+            .back-btn {
+                position: static;
+                align-self: flex-start;
+                margin-bottom: 0.3rem;
+            }
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .quote-box {
+                font-size: 1.08rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="../index.html" class="back-btn" id="backBtn">⬅ 返回遊戲大廳</a>
+
+    <div class="game-wrapper">
+        <div class="top-row">
+            <h1>⌨️ 打字速度挑戰</h1>
+            <div class="btn-row">
+                <button type="button" class="btn active" data-lang="en">英文模式</button>
+                <button type="button" class="btn" data-lang="zh">中文模式</button>
+                <button type="button" class="btn action-light" id="resetBtn">換一段 / 重來</button>
+                <button type="button" class="btn action-light" id="muteBtn">🔊 音樂開</button>
+            </div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">剩餘秒數</div>
+                <div class="stat-val" id="timeLeft">60</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label" id="speedLabel">打字速度 (WPM)</div>
+                <div class="stat-val" id="speedVal">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">正確率</div>
+                <div class="stat-val" id="accuracy">100%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label" id="bestLabel">最高 WPM</div>
+                <div class="stat-val" id="bestVal">0</div>
+            </div>
+        </div>
+
+        <div class="quote-box" id="quoteBox"></div>
+
+        <textarea id="inputArea" placeholder="開始輸入上方文字即可自動計時..." autocomplete="off" spellcheck="false"></textarea>
+
+        <div class="result-msg" id="resultMsg"></div>
+    </div>
+
+    <script src="sound.js" onerror="const s=document.createElement('script');s.src='games/sound.js';document.body.appendChild(s);"></script>
+    <script>
+        const SENTENCES = {
+            en: [
+                "Practice makes progress when you type steadily every single day.",
+                "Clean code and thoughtful design turn simple ideas into fun games.",
+                "Stay calm, keep your eyes ahead, and let your fingers find the rhythm.",
+                "Small daily improvements lead to big results over time.",
+                "Every classic arcade game started with a simple loop and a clear goal."
+            ],
+            zh: [
+                "專注當下的每一個按鍵，穩定的節奏比盲目求快更能提升準確率。",
+                "好的遊戲體驗來自流暢的操作手感、清楚的回饋與恰到好處的節奏。",
+                "每天花幾分鐘練習打字，久而久之雙手就會自然跟上思緒。",
+                "遇到卡關時先深呼吸，重新觀察盤面或線索，往往會有新發現。",
+                "把喜歡的小遊戲集中在一起，隨時打開都能享受一段放鬆時光。"
+            ]
+        };
+
+        const quoteBox = document.getElementById('quoteBox');
+        const inputArea = document.getElementById('inputArea');
+        const timeLeftEl = document.getElementById('timeLeft');
+        const speedLabelEl = document.getElementById('speedLabel');
+        const speedValEl = document.getElementById('speedVal');
+        const accuracyEl = document.getElementById('accuracy');
+        const bestLabelEl = document.getElementById('bestLabel');
+        const bestValEl = document.getElementById('bestVal');
+        const resultMsg = document.getElementById('resultMsg');
+        const resetBtn = document.getElementById('resetBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const backBtn = document.getElementById('backBtn');
+        const langBtns = document.querySelectorAll('[data-lang]');
+
+        const DURATION = 60;
+        let currentLang = 'en';
+        let currentQuote = '';
+        let timeLeft = DURATION;
+        let timerId = null;
+        let started = false;
+        let finished = false;
+        let correctTyped = 0;
+        let totalEvaluated = 0;
+        let lastTypedLength = 0;
+
+        function getBestKey(lang) {
+            return lang === 'zh' ? 'typingSpeedBestCpm' : 'typingSpeedBestWpm';
+        }
+
+        function getBestScore(lang) {
+            return Number(localStorage.getItem(getBestKey(lang))) || 0;
+        }
+
+        function saveBestScore(lang, val) {
+            localStorage.setItem(getBestKey(lang), String(val));
+        }
+
+        function syncLangLabels() {
+            const isZh = currentLang === 'zh';
+            speedLabelEl.textContent = isZh ? '打字速度 (字/分)' : '打字速度 (WPM)';
+            bestLabelEl.textContent = isZh ? '最高 字/分' : '最高 WPM';
+            bestValEl.textContent = getBestScore(currentLang);
+            inputArea.placeholder = isZh
+                ? '開始輸入上方中文句子即可自動計時...'
+                : '開始輸入上方英文句子即可自動計時...';
+            resultMsg.textContent = isZh
+                ? '在 60 秒內盡快且準確地輸入中文字句（以每分鐘字數計算）'
+                : '在 60 秒內盡快且準確地輸入英文字句（5 字元算 1 字）';
+        }
+
+        function updateMuteBtn() {
+            if (!muteBtn || !window.soundFX) return;
+            muteBtn.textContent = window.soundFX.isMuted() ? '🔇 已靜音' : '🔊 音樂開';
+        }
+
+        if (muteBtn) {
+            muteBtn.addEventListener('click', () => {
+                if (!window.soundFX) return;
+                window.soundFX.toggleMute();
+                updateMuteBtn();
+            });
+            updateMuteBtn();
+        }
+
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                window.soundFX?.stopBGM();
+            });
+        }
+
+        function pickQuote(lang) {
+            const list = SENTENCES[lang];
+            const candidates = list.filter(s => s !== currentQuote);
+            const pool = candidates.length > 0 ? candidates : list;
+            return pool[Math.floor(Math.random() * pool.length)];
+        }
+
+        function renderQuote(typedText = '') {
+            quoteBox.innerHTML = '';
+            for (let i = 0; i < currentQuote.length; i++) {
+                const span = document.createElement('span');
+                span.className = 'char';
+                span.textContent = currentQuote[i];
+
+                if (i < typedText.length) {
+                    if (typedText[i] === currentQuote[i]) {
+                        span.classList.add('correct');
+                    } else {
+                        span.classList.add('incorrect');
+                    }
+                } else if (i === typedText.length) {
+                    span.classList.add('current');
+                }
+                quoteBox.appendChild(span);
+            }
+        }
+
+        function evaluateCurrentInput(typed) {
+            let matches = 0;
+            const compareLen = Math.min(typed.length, currentQuote.length);
+            for (let i = 0; i < compareLen; i++) {
+                if (typed[i] === currentQuote[i]) {
+                    matches += 1;
+                }
+            }
+            correctTyped = matches;
+
+            if (typed.length > lastTypedLength) {
+                const newIdx = typed.length - 1;
+                totalEvaluated += 1;
+                if (newIdx < currentQuote.length && typed[newIdx] === currentQuote[newIdx]) {
+                    window.soundFX?.playClick();
+                } else {
+                    window.soundFX?.playHit();
+                }
+            }
+            lastTypedLength = typed.length;
+        }
+
+        function updateStats() {
+            const elapsedSec = Math.max(1, DURATION - timeLeft);
+            const minutes = elapsedSec / 60;
+            const speed = currentLang === 'zh'
+                ? Math.round(correctTyped / minutes)
+                : Math.round((correctTyped / 5) / minutes);
+
+            const acc = totalEvaluated > 0
+                ? Math.max(0, Math.min(100, Math.round((correctTyped / Math.max(totalEvaluated, lastTypedLength)) * 100)))
+                : 100;
+
+            speedValEl.textContent = speed;
+            accuracyEl.textContent = `${acc}%`;
+            return { speed, acc };
+        }
+
+        function startTimer() {
+            if (timerId) return;
+            timerId = setInterval(() => {
+                timeLeft -= 1;
+                timeLeftEl.textContent = timeLeft;
+                updateStats();
+                if (timeLeft <= 0) {
+                    finishChallenge();
+                }
+            }, 1000);
+        }
+
+        function finishChallenge() {
+            if (finished) return;
+            finished = true;
+            clearInterval(timerId);
+            timerId = null;
+            inputArea.disabled = true;
+
+            const { speed, acc } = updateStats();
+            const prevBest = getBestScore(currentLang);
+            if (speed > prevBest) {
+                saveBestScore(currentLang, speed);
+                bestValEl.textContent = speed;
+            }
+
+            window.soundFX?.stopBGM();
+            window.soundFX?.playWin();
+
+            const unitText = currentLang === 'zh' ? '字/分' : 'WPM';
+            resultMsg.textContent = `挑戰完成！你的速度是 ${speed} ${unitText}，正確率 ${acc}%`;
+            resultMsg.classList.add('done');
+        }
+
+        function initGame() {
+            clearInterval(timerId);
+            timerId = null;
+            started = false;
+            finished = false;
+            timeLeft = DURATION;
+            correctTyped = 0;
+            totalEvaluated = 0;
+            lastTypedLength = 0;
+
+            currentQuote = pickQuote(currentLang);
+            inputArea.value = '';
+            inputArea.disabled = false;
+            timeLeftEl.textContent = DURATION;
+            speedValEl.textContent = '0';
+            accuracyEl.textContent = '100%';
+            resultMsg.classList.remove('done');
+            syncLangLabels();
+
+            renderQuote('');
+            inputArea.focus();
+        }
+
+        langBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                const targetLang = btn.dataset.lang;
+                if (!targetLang) return;
+                langBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentLang = targetLang;
+                window.soundFX?.stopBGM();
+                initGame();
+            });
+        });
+
+        inputArea.addEventListener('input', () => {
+            if (finished) return;
+
+            if (!started) {
+                started = true;
+                startTimer();
+                window.soundFX?.startSynthBGM('arcade');
+            }
+
+            const typed = inputArea.value;
+            evaluateCurrentInput(typed);
+            renderQuote(typed);
+            updateStats();
+
+            if (typed === currentQuote) {
+                finishChallenge();
+            }
+        });
+
+        resetBtn.addEventListener('click', () => {
+            window.soundFX?.stopBGM();
+            initGame();
+        });
+
+        initGame();
+    </script>
+</body>
+</html>

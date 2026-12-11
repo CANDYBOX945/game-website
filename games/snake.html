@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>經典貪吃蛇 - GAME HUB</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --primary-color: #38bdf8;
+            --snake-head: #4ade80;
+            --snake-body: #22c55e;
+            --food-color: #f43f5e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        /* 返回大廳按鈕 */
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            text-decoration: none;
+            color: var(--text-main);
+            background-color: var(--panel-bg);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-weight: bold;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .back-btn:hover {
+            background-color: #334155;
+            border-color: var(--primary-color);
+            transform: translateX(-3px);
+        }
+
+        /* 遊戲標題與計分板 */
+        .game-header {
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+
+        .game-header h1 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: var(--snake-head);
+        }
+
+        .score-board {
+            display: flex;
+            gap: 1.5rem;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            background-color: var(--panel-bg);
+            padding: 0.8rem 1.6rem;
+            border-radius: 12px;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            font-size: 1.1rem;
+        }
+
+        .score-board span {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .mute-btn {
+            padding: 0.4rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background-color: #334155;
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        .mute-btn:hover {
+            background-color: #475569;
+        }
+
+        /* 畫布容器 */
+        .canvas-container {
+            position: relative;
+            margin: 1rem 0;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border: 2px solid #334155;
+        }
+
+        canvas {
+            display: block;
+            background-color: #090d16;
+        }
+
+        /* 遊戲開始 / 結束遮罩 */
+        .overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.85);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 1rem;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .overlay h2 {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+            color: var(--text-main);
+        }
+
+        .overlay p {
+            color: var(--text-muted);
+            margin-bottom: 1.5rem;
+        }
+
+        .start-btn {
+            background-color: var(--snake-body);
+            color: #0f172a;
+            border: none;
+            padding: 0.8rem 2rem;
+            font-size: 1.1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s, background-color 0.2s;
+        }
+
+        .start-btn:hover {
+            background-color: var(--snake-head);
+        }
+
+        .start-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* 操作提示與手機虛擬按鍵 */
+        .controls-hint {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            margin-top: 0.5rem;
+        }
+
+        .mobile-controls {
+            display: none;
+            grid-template-columns: repeat(3, 60px);
+            grid-template-rows: repeat(2, 60px);
+            gap: 8px;
+            margin-top: 1rem;
+        }
+
+        .ctrl-btn {
+            background-color: var(--panel-bg);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            font-size: 1.5rem;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .ctrl-btn:active {
+            background-color: #334155;
+        }
+
+        /* 在螢幕較小的裝置上顯示虛擬按鍵 */
+        @media (max-width: 600px) {
+            .mobile-controls {
+                display: grid;
+            }
+            .controls-hint {
+                display: none;
+            }
+            .back-btn {
+                position: static;
+                margin-bottom: 1rem;
+                align-self: flex-start;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 返回主畫面的連結 (../ 代表回到上一層資料夾) -->
+    <a href="../index.html" class="back-btn" id="backBtn">⬅ 返回遊戲大廳</a>
+
+    <div class="game-header">
+        <h1>🐍 經典貪吃蛇</h1>
+        <div class="score-board">
+            <div>目前分數: <span id="score">0</span></div>
+            <div>最高紀錄: <span id="highScore">0</span></div>
+            <button type="button" id="muteBtn" class="mute-btn">🔊 音樂開</button>
+        </div>
+    </div>
+
+    <div class="canvas-container">
+        <canvas id="gameCanvas" width="400" height="400"></canvas>
+        
+        <!-- 遊戲開始/結束畫面遮罩 -->
+        <div class="overlay" id="overlay">
+            <h2 id="overlayTitle">準備好了嗎？</h2>
+            <p id="overlayDesc">使用鍵盤方向鍵或 WASD 控制移動</p>
+            <button class="start-btn" id="startBtn">開始遊戲</button>
+        </div>
+    </div>
+
+    <div class="controls-hint">操作方式：鍵盤 ⬆️ ⬇️ ⬅️ ➡️ 或 W A S D</div>
+
+    <!-- 手機版虛擬方向鍵 -->
+    <div class="mobile-controls">
+        <div></div>
+        <button class="ctrl-btn" onclick="changeDirection('UP')">⬆️</button>
+        <div></div>
+        <button class="ctrl-btn" onclick="changeDirection('LEFT')">⬅️</button>
+        <button class="ctrl-btn" onclick="changeDirection('DOWN')">⬇️</button>
+        <button class="ctrl-btn" onclick="changeDirection('RIGHT')">➡️</button>
+    </div>
+
+    <!-- 先載入共用音效模組 -->
+    <script src="sound.js"></script>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const highScoreEl = document.getElementById('highScore');
+        const overlay = document.getElementById('overlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlayDesc = document.getElementById('overlayDesc');
+        const startBtn = document.getElementById('startBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const backBtn = document.getElementById('backBtn');
+
+        // 靜音按鈕初始化與切換
+        function updateMuteBtn() {
+            if (!muteBtn || !window.soundFX) return;
+            muteBtn.textContent = window.soundFX.isMuted() ? '🔇 已靜音' : '🔊 音樂開';
+        }
+
+        if (muteBtn) {
+            muteBtn.addEventListener('click', () => {
+                if (!window.soundFX) return;
+                window.soundFX.toggleMute();
+                updateMuteBtn();
+            });
+            updateMuteBtn();
+        }
+
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                window.soundFX?.stopBGM();
+            });
+        }
+
+        // 遊戲設定
+        const gridSize = 20; // 每一格的大小 (20x20 像素)
+        const tileCount = canvas.width / gridSize; // 畫布總共有 20x20 格
+
+        let snake = [];
+        let food = {};
+        let dx = 0;
+        let dy = 0;
+        let score = 0;
+        let highScore = localStorage.getItem('snakeHighScore') || 0;
+        let gameLoop = null;
+        let changingDirection = false; // 防止單一影格內連續按兩次方向鍵導致自殺
+
+        highScoreEl.textContent = highScore;
+
+        // 初始化遊戲狀態
+        function initGame() {
+            snake = [
+                { x: 10, y: 10 },
+                { x: 9, y: 10 },
+                { x: 8, y: 10 }
+            ];
+            dx = 1; // 預設向右移動
+            dy = 0;
+            score = 0;
+            scoreEl.textContent = score;
+            changingDirection = false;
+            spawnFood();
+        }
+
+        // 隨機產生食物 (確保不會生在蛇身上)
+        function spawnFood() {
+            food = {
+                x: Math.floor(Math.random() * tileCount),
+                y: Math.floor(Math.random() * tileCount)
+            };
+            for (let part of snake) {
+                if (part.x === food.x && part.y === food.y) {
+                    spawnFood();
+                    break;
+                }
+            }
+        }
+
+        // 遊戲主迴圈
+        function main() {
+            if (checkGameOver()) {
+                handleGameOver();
+                return;
+            }
+
+            changingDirection = false;
+            clearCanvas();
+            drawFood();
+            moveSnake();
+            drawSnake();
+        }
+
+        // 清空畫布並畫上微弱網格線
+        function clearCanvas() {
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.03)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < canvas.width; i += gridSize) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, canvas.height);
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(canvas.width, i);
+                ctx.stroke();
+            }
+        }
+
+        // 畫出蛇
+        function drawSnake() {
+            snake.forEach((part, index) => {
+                // 蛇頭跟身體用不同顏色區分
+                ctx.fillStyle = index === 0 ? '#4ade80' : '#22c55e';
+                ctx.strokeStyle = '#090d16';
+                
+                ctx.fillRect(part.x * gridSize, part.y * gridSize, gridSize, gridSize);
+                ctx.strokeRect(part.x * gridSize, part.y * gridSize, gridSize, gridSize);
+            });
+        }
+
+        // 畫出食物 (圓形蘋果)
+        function drawFood() {
+            ctx.fillStyle = '#f43f5e';
+            const radius = gridSize / 2 - 2;
+            const centerX = food.x * gridSize + gridSize / 2;
+            const centerY = food.y * gridSize + gridSize / 2;
+
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 移動蛇的邏輯
+        function moveSnake() {
+            const head = { x: snake[0].x + dx, y: snake[0].y + dy };
+            snake.unshift(head); // 把新蛇頭加到陣列最前面
+
+            // 檢查是否吃到食物
+            if (head.x === food.x && head.y === food.y) {
+                window.soundFX?.playEat(); // 播放吃食物音效
+                score += 10;
+                scoreEl.textContent = score;
+                if (score > highScore) {
+                    highScore = score;
+                    highScoreEl.textContent = highScore;
+                    localStorage.setItem('snakeHighScore', highScore);
+                }
+                spawnFood(); // 重新產生食物，且不移除尾巴（變長）
+            } else {
+                snake.pop(); // 沒吃到食物，移除最後一節尾巴
+            }
+        }
+
+        // 檢查是否撞牆或撞到自己
+        function checkGameOver() {
+            const head = snake[0];
+
+            // 撞牆檢查
+            const hitLeftWall = head.x < 0;
+            const hitRightWall = head.x >= tileCount;
+            const hitTopWall = head.y < 0;
+            const hitBottomWall = head.y >= tileCount;
+
+            if (hitLeftWall || hitRightWall || hitTopWall || hitBottomWall) {
+                return true;
+            }
+
+            // 撞到身體檢查 (從第 4 節開始檢查即可)
+            for (let i = 4; i < snake.length; i++) {
+                if (head.x === snake[i].x && head.y === snake[i].y) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        // 遊戲結束處理
+        function handleGameOver() {
+            clearInterval(gameLoop);
+            window.soundFX?.stopBGM();     // 停止背景音樂
+            window.soundFX?.playGameOver(); // 播放結束音效
+            overlayTitle.textContent = '遊戲結束！';
+            overlayDesc.textContent = `你的最終得分是 ${score} 分`;
+            startBtn.textContent = '再玩一次';
+            overlay.classList.remove('hidden');
+        }
+
+        // 改變方向控制
+        function changeDirection(newDir) {
+            if (changingDirection) return;
+
+            const goingUp = dy === -1;
+            const goingDown = dy === 1;
+            const goingRight = dx === 1;
+            const goingLeft = dx === -1;
+
+            if (newDir === 'LEFT' && !goingRight) {
+                dx = -1; dy = 0; changingDirection = true;
+            }
+            if (newDir === 'UP' && !goingDown) {
+                dx = 0; dy = -1; changingDirection = true;
+            }
+            if (newDir === 'RIGHT' && !goingLeft) {
+                dx = 1; dy = 0; changingDirection = true;
+            }
+            if (newDir === 'DOWN' && !goingUp) {
+                dx = 0; dy = 1; changingDirection = true;
+            }
+        }
+
+        // 監聽鍵盤事件
+        document.addEventListener('keydown', (e) => {
+            // 防止方向鍵捲動網頁
+            if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
+                e.preventDefault();
+            }
+
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') changeDirection('LEFT');
+            if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') changeDirection('UP');
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') changeDirection('RIGHT');
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') changeDirection('DOWN');
+        });
+
+        // 點擊開始按鈕
+        startBtn.addEventListener('click', () => {
+            window.soundFX?.startSynthBGM('arcade'); // 啟動街機背景音樂
+            overlay.classList.add('hidden');
+            initGame();
+            if (gameLoop) clearInterval(gameLoop);
+            gameLoop = setInterval(main, 110); // 數字越小蛇移動越快
+        });
+
+        // 初始畫面先畫出背景
+        clearCanvas();
+    </script>
+</body>
+</html>

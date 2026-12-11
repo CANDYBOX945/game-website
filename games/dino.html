@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>小恐龍跑酷 - GAME HUB</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --primary-color: #38bdf8;
+            --dino-color: #4ade80;
+            --cactus-color: #f43f5e;
+            --bird-color: #fbbf24;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            touch-action: manipulation;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            text-decoration: none;
+            color: var(--text-main);
+            background-color: var(--panel-bg);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            background-color: #334155;
+            border-color: var(--primary-color);
+            transform: translateX(-3px);
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 720px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        .top-bar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+
+        h1 {
+            font-size: 1.9rem;
+            color: var(--dino-color);
+        }
+
+        .score-panel {
+            display: flex;
+            gap: 1.2rem;
+            align-items: center;
+            flex-wrap: wrap;
+            background-color: var(--panel-bg);
+            padding: 0.55rem 1.2rem;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 1rem;
+        }
+
+        .score-panel span {
+            font-weight: bold;
+            color: var(--primary-color);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mute-btn {
+            padding: 0.35rem 0.75rem;
+            border-radius: 7px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background-color: #334155;
+            color: var(--text-main);
+            cursor: pointer;
+            font-size: 0.85rem;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        .mute-btn:hover {
+            background-color: #475569;
+        }
+
+        .canvas-box {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 3 / 1;
+            min-height: 200px;
+            border-radius: 12px;
+            overflow: hidden;
+            border: 2px solid #334155;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            background-color: #090d16;
+            cursor: pointer;
+        }
+
+        .overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.82);
+            backdrop-filter: blur(3px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            gap: 0.6rem;
+            padding: 1rem;
+        }
+
+        .overlay.hidden {
+            display: none;
+        }
+
+        .overlay h2 {
+            font-size: 1.6rem;
+        }
+
+        .overlay p {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+        }
+
+        .start-btn {
+            margin-top: 0.3rem;
+            background-color: var(--dino-color);
+            color: #0f172a;
+            border: none;
+            padding: 0.6rem 1.6rem;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .start-btn:hover {
+            background-color: #86efac;
+        }
+
+        .start-btn:active {
+            transform: scale(0.96);
+        }
+
+        .controls-bar {
+            display: flex;
+            gap: 0.8rem;
+            align-items: center;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .touch-btn {
+            display: none;
+            background-color: var(--panel-bg);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 0.65rem 1.2rem;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .touch-btn:active {
+            background-color: #334155;
+        }
+
+        .hint {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .back-btn {
+                position: static;
+                align-self: flex-start;
+                margin-bottom: 0.4rem;
+            }
+            .touch-btn {
+                display: inline-block;
+            }
+            .canvas-box {
+                aspect-ratio: 16 / 7;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="../index.html" class="back-btn" id="backBtn">⬅ 返回遊戲大廳</a>
+
+    <div class="game-wrapper">
+        <div class="top-bar">
+            <h1>🦖 小恐龍跑酷</h1>
+            <div class="score-panel">
+                <div>分數: <span id="score">00000</span></div>
+                <div>最高分: <span id="highScore">00000</span></div>
+                <button type="button" class="mute-btn" id="muteBtn">🔊 音樂開</button>
+            </div>
+        </div>
+
+        <div class="canvas-box">
+            <canvas id="gameCanvas" width="720" height="240"></canvas>
+
+            <div class="overlay" id="overlay">
+                <h2 id="overlayTitle">準備開始跑酷</h2>
+                <p id="overlayDesc">按空白鍵、⬆️ 或點擊畫面跳躍；按 ⬇️ 蹲下閃避飛鳥</p>
+                <button type="button" class="start-btn" id="startBtn">開始遊戲</button>
+            </div>
+        </div>
+
+        <div class="controls-bar">
+            <button type="button" class="touch-btn" id="jumpTouchBtn">⬆️ 跳躍</button>
+            <button type="button" class="touch-btn" id="duckTouchBtn">⬇️ 蹲下</button>
+        </div>
+
+        <div class="hint">操作方式：空白鍵 / ⬆️ 跳躍、⬇️ 蹲下（也可直接點擊畫布跳躍）</div>
+    </div>
+
+    <script src="sound.js" onerror="const s=document.createElement('script');s.src='games/sound.js';document.body.appendChild(s);"></script>
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const scoreEl = document.getElementById('score');
+        const highScoreEl = document.getElementById('highScore');
+        const overlayEl = document.getElementById('overlay');
+        const overlayTitleEl = document.getElementById('overlayTitle');
+        const overlayDescEl = document.getElementById('overlayDesc');
+        const startBtn = document.getElementById('startBtn');
+        const jumpTouchBtn = document.getElementById('jumpTouchBtn');
+        const duckTouchBtn = document.getElementById('duckTouchBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const backBtn = document.getElementById('backBtn');
+
+        function updateMuteBtn() {
+            if (!muteBtn || !window.soundFX) return;
+            muteBtn.textContent = window.soundFX.isMuted() ? '🔇 已靜音' : '🔊 音樂開';
+        }
+
+        if (muteBtn) {
+            muteBtn.addEventListener('click', () => {
+                if (!window.soundFX) return;
+                window.soundFX.toggleMute();
+                updateMuteBtn();
+            });
+            updateMuteBtn();
+        }
+
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                window.soundFX?.stopBGM();
+            });
+        }
+
+        const GROUND_Y = 196;
+        const GRAVITY = 2200;
+        const JUMP_VELOCITY = -690;
+
+        const dino = {
+            x: 64,
+            y: GROUND_Y,
+            width: 36,
+            normalHeight: 44,
+            duckHeight: 26,
+            vy: 0,
+            isGrounded: true,
+            isDucking: false,
+            legTimer: 0,
+            legFrame: 0
+        };
+
+        let obstacles = [];
+        let clouds = [];
+        let speed = 360;
+        let distance = 0;
+        let score = 0;
+        let highScore = Number(localStorage.getItem('chromeDinoHighScore')) || 0;
+        let nextObstacleIn = 420;
+        let isRunning = false;
+        let lastTime = 0;
+        let animId = null;
+
+        function formatScore(val) {
+            return String(Math.floor(val)).padStart(5, '0');
+        }
+
+        highScoreEl.textContent = formatScore(highScore);
+
+        function initClouds() {
+            clouds = [
+                { x: 180, y: 48, w: 46, h: 14 },
+                { x: 430, y: 72, w: 56, h: 16 },
+                { x: 650, y: 40, w: 40, h: 12 }
+            ];
+        }
+
+        function resetGame() {
+            dino.y = GROUND_Y;
+            dino.vy = 0;
+            dino.isGrounded = true;
+            dino.isDucking = false;
+            dino.legTimer = 0;
+            dino.legFrame = 0;
+
+            obstacles = [];
+            speed = 360;
+            distance = 0;
+            score = 0;
+            nextObstacleIn = 380;
+
+            scoreEl.textContent = formatScore(0);
+            initClouds();
+        }
+
+        function jump() {
+            if (!isRunning) {
+                startGame();
+                return;
+            }
+            if (dino.isGrounded) {
+                dino.vy = JUMP_VELOCITY;
+                dino.isGrounded = false;
+                dino.isDucking = false;
+                window.soundFX?.playJump();
+            }
+        }
+
+        function setDuck(duck) {
+            if (!isRunning) return;
+            dino.isDucking = duck;
+            if (duck && !dino.isGrounded) {
+                dino.vy = Math.max(dino.vy + 420, 480);
+            }
+        }
+
+        function spawnObstacle() {
+            const allowBird = score >= 180;
+            const spawnBird = allowBird && Math.random() < 0.28;
+
+            if (spawnBird) {
+                const heights = [GROUND_Y - 12, GROUND_Y - 34, GROUND_Y - 52];
+                const birdY = heights[Math.floor(Math.random() * heights.length)];
+                obstacles.push({
+                    type: 'bird',
+                    x: canvas.width + 20,
+                    y: birdY,
+                    width: 34,
+                    height: 22,
+                    wingTimer: 0,
+                    wingUp: true
+                });
+            } else {
+                const clusterCount = Math.random() < 0.35 ? 2 : 1;
+                const singleW = 18;
+                const gap = 4;
+                const totalW = clusterCount * singleW + (clusterCount - 1) * gap;
+                const h = Math.random() < 0.5 ? 36 : 48;
+
+                obstacles.push({
+                    type: 'cactus',
+                    x: canvas.width + 20,
+                    y: GROUND_Y,
+                    width: totalW,
+                    height: h,
+                    count: clusterCount,
+                    singleW,
+                    gap
+                });
+            }
+        }
+
+        function getDinoHitbox() {
+            const h = dino.isDucking && dino.isGrounded ? dino.duckHeight : dino.normalHeight;
+            const w = dino.isDucking && dino.isGrounded ? 44 : dino.width;
+            return {
+                x: dino.x + 5,
+                y: dino.y - h + 4,
+                w: w - 10,
+                h: h - 6
+            };
+        }
+
+        function getObstacleHitbox(obs) {
+            if (obs.type === 'bird') {
+                return {
+                    x: obs.x + 4,
+                    y: obs.y - obs.height + 4,
+                    w: obs.width - 8,
+                    h: obs.height - 6
+                };
+            }
+            return {
+                x: obs.x + 3,
+                y: obs.y - obs.height + 3,
+                w: obs.width - 6,
+                h: obs.height - 3
+            };
+        }
+
+        function rectsOverlap(a, b) {
+            return (
+                a.x < b.x + b.w &&
+                a.x + a.w > b.x &&
+                a.y < b.y + b.h &&
+                a.y + a.h > b.y
+            );
+        }
+
+        function update(dt) {
+            speed = Math.min(860, 360 + score * 0.35);
+
+            distance += speed * dt * 0.045;
+            score = Math.floor(distance);
+            scoreEl.textContent = formatScore(score);
+
+            clouds.forEach(c => {
+                c.x -= speed * 0.14 * dt;
+                if (c.x + c.w < 0) {
+                    c.x = canvas.width + 30 + Math.random() * 120;
+                    c.y = 32 + Math.random() * 55;
+                }
+            });
+
+            if (!dino.isGrounded) {
+                dino.vy += GRAVITY * dt;
+                dino.y += dino.vy * dt;
+                if (dino.y >= GROUND_Y) {
+                    dino.y = GROUND_Y;
+                    dino.vy = 0;
+                    dino.isGrounded = true;
+                }
+            }
+
+            if (dino.isGrounded) {
+                dino.legTimer += dt * (speed / 260);
+                if (dino.legTimer >= 0.14) {
+                    dino.legTimer = 0;
+                    dino.legFrame = dino.legFrame === 0 ? 1 : 0;
+                }
+            }
+
+            nextObstacleIn -= speed * dt;
+            if (nextObstacleIn <= 0) {
+                spawnObstacle();
+                const minGap = Math.max(240, speed * 0.68);
+                const maxGap = Math.max(430, speed * 1.15);
+                nextObstacleIn = minGap + Math.random() * (maxGap - minGap);
+            }
+
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const obs = obstacles[i];
+                obs.x -= speed * dt;
+                if (obs.type === 'bird') {
+                    obs.wingTimer += dt;
+                    if (obs.wingTimer >= 0.16) {
+                        obs.wingTimer = 0;
+                        obs.wingUp = !obs.wingUp;
+                    }
+                }
+                if (obs.x + obs.width < -30) {
+                    obstacles.splice(i, 1);
+                }
+            }
+
+            const dBox = getDinoHitbox();
+            for (const obs of obstacles) {
+                if (rectsOverlap(dBox, getObstacleHitbox(obs))) {
+                    gameOver();
+                    return;
+                }
+            }
+        }
+
+        function drawGround() {
+            ctx.strokeStyle = '#475569';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(0, GROUND_Y + 1);
+            ctx.lineTo(canvas.width, GROUND_Y + 1);
+            ctx.stroke();
+
+            ctx.fillStyle = '#334155';
+            const step = 36;
+            const offset = (distance * 22) % step;
+            for (let x = -offset; x < canvas.width; x += step) {
+                ctx.fillRect(x, GROUND_Y + 7, 10, 2);
+                ctx.fillRect(x + 18, GROUND_Y + 13, 6, 2);
+            }
+        }
+
+        function drawClouds() {
+            ctx.fillStyle = 'rgba(148, 163, 184, 0.22)';
+            clouds.forEach(c => {
+                ctx.beginPath();
+                ctx.roundRect(c.x, c.y, c.w, c.h, 7);
+                ctx.fill();
+            });
+        }
+
+        function drawDino() {
+            ctx.fillStyle = '#4ade80';
+            const duckingNow = dino.isDucking && dino.isGrounded;
+
+            if (duckingNow) {
+                const h = dino.duckHeight;
+                const top = dino.y - h;
+                ctx.beginPath();
+                ctx.roundRect(dino.x, top, 44, h, 6);
+                ctx.fill();
+
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect(dino.x + 34, top + 6, 4, 4);
+            } else {
+                const top = dino.y - dino.normalHeight;
+                ctx.beginPath();
+                ctx.roundRect(dino.x, top + 12, 26, 22, 5);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.roundRect(dino.x + 12, top, 24, 18, 5);
+                ctx.fill();
+
+                ctx.fillStyle = '#090d16';
+                ctx.fillRect(dino.x + 28, top + 5, 4, 4);
+
+                ctx.fillStyle = '#4ade80';
+                if (!dino.isGrounded) {
+                    ctx.fillRect(dino.x + 5, dino.y - 10, 6, 10);
+                    ctx.fillRect(dino.x + 16, dino.y - 10, 6, 10);
+                } else if (dino.legFrame === 0) {
+                    ctx.fillRect(dino.x + 5, dino.y - 10, 6, 10);
+                    ctx.fillRect(dino.x + 16, dino.y - 5, 6, 5);
+                } else {
+                    ctx.fillRect(dino.x + 5, dino.y - 5, 6, 5);
+                    ctx.fillRect(dino.x + 16, dino.y - 10, 6, 10);
+                }
+            }
+        }
+
+        function drawObstacles() {
+            obstacles.forEach(obs => {
+                if (obs.type === 'cactus') {
+                    ctx.fillStyle = '#f43f5e';
+                    for (let i = 0; i < obs.count; i++) {
+                        const cx = obs.x + i * (obs.singleW + obs.gap);
+                        const cy = obs.y - obs.height;
+                        ctx.beginPath();
+                        ctx.roundRect(cx, cy, obs.singleW, obs.height, 4);
+                        ctx.fill();
+                    }
+                } else {
+                    ctx.fillStyle = '#fbbf24';
+                    const top = obs.y - obs.height;
+                    ctx.beginPath();
+                    ctx.roundRect(obs.x + 6, top + 8, 22, 10, 4);
+                    ctx.fill();
+
+                    ctx.beginPath();
+                    if (obs.wingUp) {
+                        ctx.roundRect(obs.x + 11, top, 10, 9, 3);
+                    } else {
+                        ctx.roundRect(obs.x + 11, top + 14, 10, 8, 3);
+                    }
+                    ctx.fill();
+                }
+            });
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawClouds();
+            drawGround();
+            drawObstacles();
+            drawDino();
+        }
+
+        function loop(timestamp) {
+            if (!isRunning) return;
+            const dt = Math.min(0.05, (timestamp - lastTime) / 1000 || 0);
+            lastTime = timestamp;
+
+            update(dt);
+            render();
+
+            if (isRunning) {
+                animId = requestAnimationFrame(loop);
+            }
+        }
+
+        function startGame() {
+            cancelAnimationFrame(animId);
+            resetGame();
+            isRunning = true;
+            lastTime = performance.now();
+            overlayEl.classList.add('hidden');
+            window.soundFX?.startSynthBGM('action');
+            window.soundFX?.playJump();
+            render();
+            animId = requestAnimationFrame(loop);
+        }
+
+        function gameOver() {
+            isRunning = false;
+            cancelAnimationFrame(animId);
+            window.soundFX?.stopBGM();
+            window.soundFX?.playGameOver();
+            if (score > highScore) {
+                highScore = score;
+                highScoreEl.textContent = formatScore(highScore);
+                localStorage.setItem('chromeDinoHighScore', highScore);
+            }
+            overlayTitleEl.textContent = '遊戲結束！';
+            overlayDescEl.textContent = `本次得分 ${formatScore(score)}，最高紀錄 ${formatScore(highScore)}`;
+            startBtn.textContent = '再跑一次';
+            overlayEl.classList.remove('hidden');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                e.preventDefault();
+                jump();
+            } else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                e.preventDefault();
+                setDuck(true);
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') {
+                setDuck(false);
+            }
+        });
+
+        canvas.addEventListener('pointerdown', () => {
+            jump();
+        });
+
+        startBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            startGame();
+        });
+
+        jumpTouchBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            jump();
+        });
+
+        duckTouchBtn.addEventListener('pointerdown', (e) => {
+            e.preventDefault();
+            setDuck(true);
+        });
+
+        duckTouchBtn.addEventListener('pointerup', () => setDuck(false));
+        duckTouchBtn.addEventListener('pointerleave', () => setDuck(false));
+
+        initClouds();
+        render();
+    </script>
+</body>
+</html>

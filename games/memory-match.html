@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>記憶翻牌配對 - GAME HUB</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --card-back: #334155;
+            --card-front: #0f172a;
+            --primary-color: #38bdf8;
+            --win-color: #4ade80;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            text-decoration: none;
+            color: var(--text-main);
+            background-color: var(--panel-bg);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            background-color: #334155;
+            border-color: var(--primary-color);
+            transform: translateX(-3px);
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 520px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.9rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--primary-color);
+        }
+
+        .toolbar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .mode-group {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .btn {
+            padding: 0.45rem 0.85rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background-color: var(--panel-bg);
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover {
+            background-color: #334155;
+            color: var(--text-main);
+        }
+
+        .btn.active {
+            background-color: var(--primary-color);
+            color: #0f172a;
+            border-color: transparent;
+        }
+
+        .mute-btn {
+            color: var(--text-main);
+        }
+
+        .stats-bar {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.6rem;
+        }
+
+        .stat-box {
+            background-color: var(--panel-bg);
+            padding: 0.6rem;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .stat-val {
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-top: 0.15rem;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .grid {
+            width: 100%;
+            display: grid;
+            gap: 10px;
+            background-color: var(--panel-bg);
+            padding: 14px;
+            border-radius: 14px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .grid.cols-4 {
+            grid-template-columns: repeat(4, 1fr);
+        }
+
+        .grid.cols-6 {
+            grid-template-columns: repeat(6, 1fr);
+        }
+
+        .card {
+            aspect-ratio: 1 / 1;
+            border-radius: 10px;
+            border: 2px solid rgba(255, 255, 255, 0.08);
+            background-color: var(--card-back);
+            color: var(--text-main);
+            font-size: 2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+            transition: transform 0.15s, background-color 0.2s, border-color 0.2s;
+        }
+
+        .card:hover:not(.revealed):not(.matched):not(:disabled) {
+            background-color: #475569;
+            transform: scale(1.03);
+        }
+
+        .card.revealed,
+        .card.matched {
+            background-color: var(--card-front);
+            border-color: rgba(56, 189, 248, 0.5);
+            cursor: default;
+        }
+
+        .card.matched {
+            border-color: var(--win-color);
+            background-color: rgba(74, 222, 128, 0.12);
+        }
+
+        .status-text {
+            min-height: 1.5rem;
+            font-weight: bold;
+            font-size: 0.98rem;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .status-text.win {
+            color: var(--win-color);
+        }
+
+        @media (max-width: 600px) {
+            .back-btn {
+                position: static;
+                align-self: flex-start;
+                margin-bottom: 0.4rem;
+            }
+            .card {
+                font-size: 1.45rem;
+            }
+            .grid.cols-6 {
+                grid-template-columns: repeat(4, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="../index.html" class="back-btn" id="backBtn">⬅ 返回遊戲大廳</a>
+
+    <div class="game-wrapper">
+        <h1>🃏 記憶翻牌配對</h1>
+
+        <div class="toolbar">
+            <div class="mode-group">
+                <button type="button" class="btn active" data-pairs="8">簡單 (4×4)</button>
+                <button type="button" class="btn" data-pairs="12">進階 (6×4)</button>
+            </div>
+            <div class="mode-group">
+                <button type="button" class="btn" id="restartBtn">重新洗牌</button>
+                <button type="button" class="btn mute-btn" id="muteBtn">🔊 音樂開</button>
+            </div>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-box">
+                <div class="stat-label">已配對</div>
+                <div class="stat-val" id="matchedCount">0 / 8</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">翻牌步數</div>
+                <div class="stat-val" id="movesCount">0</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-label">經過時間</div>
+                <div class="stat-val" id="timer">00:00</div>
+            </div>
+        </div>
+
+        <div class="grid cols-4" id="grid"></div>
+
+        <div class="status-text" id="statusText">翻開兩張相同的圖案即可配對成功</div>
+    </div>
+
+    <script src="sound.js" onerror="const s=document.createElement('script');s.src='games/sound.js';document.body.appendChild(s);"></script>
+    <script>
+        const EMOJI_POOL = ['🍎', '🚀', '🎸', '🦊', '💎', '🍕', '🦄', '⚡', '🌈', '🎯', '🍩', '👑'];
+
+        const gridEl = document.getElementById('grid');
+        const matchedCountEl = document.getElementById('matchedCount');
+        const movesCountEl = document.getElementById('movesCount');
+        const timerEl = document.getElementById('timer');
+        const statusEl = document.getElementById('statusText');
+        const restartBtn = document.getElementById('restartBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const backBtn = document.getElementById('backBtn');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+
+        let pairCount = 8;
+        let deck = [];
+        let flippedIndices = [];
+        let matchedSet = new Set();
+        let moves = 0;
+        let seconds = 0;
+        let timerId = null;
+        let started = false;
+        let lockBoard = false;
+
+        function updateMuteBtn() {
+            if (!muteBtn || !window.soundFX) return;
+            muteBtn.textContent = window.soundFX.isMuted() ? '🔇 已靜音' : '🔊 音樂開';
+        }
+
+        if (muteBtn) {
+            muteBtn.addEventListener('click', () => {
+                if (!window.soundFX) return;
+                window.soundFX.toggleMute();
+                updateMuteBtn();
+            });
+            updateMuteBtn();
+        }
+
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                window.soundFX?.stopBGM();
+            });
+        }
+
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function stopTimer() {
+            clearInterval(timerId);
+            timerId = null;
+        }
+
+        function startTimer() {
+            if (timerId) return;
+            timerId = setInterval(() => {
+                seconds += 1;
+                timerEl.textContent = formatTime(seconds);
+            }, 1000);
+        }
+
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function initGame() {
+            stopTimer();
+            started = false;
+            lockBoard = false;
+            seconds = 0;
+            moves = 0;
+            flippedIndices = [];
+            matchedSet = new Set();
+
+            timerEl.textContent = '00:00';
+            movesCountEl.textContent = '0';
+            matchedCountEl.textContent = `0 / ${pairCount}`;
+            statusEl.textContent = '翻開兩張相同的圖案即可配對成功';
+            statusEl.classList.remove('win');
+
+            gridEl.className = `grid ${pairCount === 12 ? 'cols-6' : 'cols-4'}`;
+
+            const chosen = EMOJI_POOL.slice(0, pairCount);
+            deck = shuffle([...chosen, ...chosen]);
+            renderGrid();
+        }
+
+        function renderGrid() {
+            gridEl.innerHTML = '';
+            deck.forEach((symbol, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'card';
+
+                const isFlipped = flippedIndices.includes(idx);
+                const isMatched = matchedSet.has(idx);
+
+                if (isMatched) {
+                    btn.classList.add('matched');
+                    btn.textContent = symbol;
+                    btn.disabled = true;
+                } else if (isFlipped) {
+                    btn.classList.add('revealed');
+                    btn.textContent = symbol;
+                } else {
+                    btn.textContent = '❓';
+                }
+
+                btn.addEventListener('click', () => handleFlip(idx));
+                gridEl.appendChild(btn);
+            });
+        }
+
+        function handleFlip(idx) {
+            if (lockBoard || flippedIndices.includes(idx) || matchedSet.has(idx)) return;
+
+            if (!started) {
+                started = true;
+                startTimer();
+                window.soundFX?.startSynthBGM('puzzle');
+            }
+
+            window.soundFX?.playClick();
+            flippedIndices.push(idx);
+            renderGrid();
+
+            if (flippedIndices.length === 2) {
+                moves += 1;
+                movesCountEl.textContent = moves;
+                lockBoard = true;
+
+                const [firstIdx, secondIdx] = flippedIndices;
+                if (deck[firstIdx] === deck[secondIdx]) {
+                    matchedSet.add(firstIdx);
+                    matchedSet.add(secondIdx);
+                    matchedCountEl.textContent = `${matchedSet.size / 2} / ${pairCount}`;
+                    window.soundFX?.playScore();
+                    flippedIndices = [];
+                    lockBoard = false;
+                    renderGrid();
+
+                    if (matchedSet.size === deck.length) {
+                        stopTimer();
+                        window.soundFX?.stopBGM();
+                        window.soundFX?.playWin();
+                        statusEl.textContent = `🎉 全部配對完成！共 ${moves} 步、耗時 ${formatTime(seconds)}`;
+                        statusEl.classList.add('win');
+                    }
+                } else {
+                    setTimeout(() => {
+                        flippedIndices = [];
+                        lockBoard = false;
+                        renderGrid();
+                    }, 650);
+                }
+            }
+        }
+
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                pairCount = Number(btn.dataset.pairs);
+                window.soundFX?.stopBGM();
+                initGame();
+            });
+        });
+
+        restartBtn.addEventListener('click', () => {
+            window.soundFX?.stopBGM();
+            initGame();
+        });
+
+        initGame();
+    </script>
+</body>
+</html>

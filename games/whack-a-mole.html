@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>打地鼠挑戰 - GAME HUB</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --hole-bg: #090d16;
+            --primary-color: #38bdf8;
+            --accent-color: #fbbf24;
+            --hit-color: #4ade80;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            text-decoration: none;
+            color: var(--text-main);
+            background-color: var(--panel-bg);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            background-color: #334155;
+            border-color: var(--primary-color);
+            transform: translateX(-3px);
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 460px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--accent-color);
+        }
+
+        .stats-grid {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.6rem;
+        }
+
+        .stat-card {
+            background-color: var(--panel-bg);
+            padding: 0.65rem;
+            border-radius: 10px;
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .stat-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .stat-value {
+            font-size: 1.3rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-top: 0.15rem;
+        }
+
+        .control-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .start-btn {
+            background-color: var(--primary-color);
+            color: #0f172a;
+            border: none;
+            padding: 0.65rem 1.6rem;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .start-btn:hover:not(:disabled) {
+            background-color: #7dd3fc;
+        }
+
+        .start-btn:active:not(:disabled) {
+            transform: scale(0.96);
+        }
+
+        .start-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .mute-btn {
+            background-color: var(--panel-bg);
+            color: var(--text-main);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 0.6rem 1rem;
+            font-size: 0.9rem;
+            font-weight: bold;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .mute-btn:hover {
+            background-color: #334155;
+        }
+
+        .combo-badge {
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: var(--accent-color);
+            min-height: 1.2rem;
+        }
+
+        .board {
+            width: 100%;
+            background-color: var(--panel-bg);
+            padding: 16px;
+            border-radius: 16px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .hole {
+            aspect-ratio: 1 / 1;
+            background-color: var(--hole-bg);
+            border-radius: 50%;
+            border: 3px solid #334155;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+            box-shadow: inset 0 8px 16px rgba(0, 0, 0, 0.7);
+            transition: border-color 0.15s;
+        }
+
+        .mole {
+            font-size: 3rem;
+            transform: translateY(115%);
+            transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            line-height: 1;
+        }
+
+        .hole.up .mole {
+            transform: translateY(0);
+        }
+
+        .hole.up {
+            border-color: rgba(251, 191, 36, 0.5);
+        }
+
+        .hole.hit {
+            border-color: var(--hit-color);
+            background-color: rgba(74, 222, 128, 0.14);
+        }
+
+        .result-banner {
+            background-color: var(--panel-bg);
+            border: 1px solid rgba(56, 189, 248, 0.35);
+            border-radius: 10px;
+            padding: 0.75rem 1.2rem;
+            text-align: center;
+            font-size: 0.95rem;
+            color: var(--text-main);
+            min-height: 2.8rem;
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @media (max-width: 600px) {
+            .back-btn {
+                position: static;
+                align-self: flex-start;
+                margin-bottom: 0.4rem;
+            }
+            .mole {
+                font-size: 2.3rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="../index.html" class="back-btn" id="backBtn">⬅ 返回遊戲大廳</a>
+
+    <div class="game-wrapper">
+        <h1>🐹 打地鼠挑戰</h1>
+
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">剩餘時間</div>
+                <div class="stat-value" id="timeLeft">30</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">目前得分</div>
+                <div class="stat-value" id="score">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">最高紀錄</div>
+                <div class="stat-value" id="bestScore">0</div>
+            </div>
+        </div>
+
+        <div class="control-bar">
+            <button type="button" class="start-btn" id="startBtn">開始挑戰</button>
+            <button type="button" class="mute-btn" id="muteBtn">🔊 音樂開</button>
+            <div class="combo-badge" id="comboText"></div>
+        </div>
+
+        <div class="board" id="board"></div>
+
+        <div class="result-banner" id="resultBanner">
+            按下「開始挑戰」，在 30 秒內盡可能敲擊冒出來的地鼠！
+        </div>
+    </div>
+
+    <script src="sound.js" onerror="const s=document.createElement('script');s.src='games/sound.js';document.body.appendChild(s);"></script>
+    <script>
+        const GAME_DURATION = 30;
+        const HOLE_COUNT = 9;
+
+        const boardEl = document.getElementById('board');
+        const timeLeftEl = document.getElementById('timeLeft');
+        const scoreEl = document.getElementById('score');
+        const bestScoreEl = document.getElementById('bestScore');
+        const startBtn = document.getElementById('startBtn');
+        const comboTextEl = document.getElementById('comboText');
+        const resultBannerEl = document.getElementById('resultBanner');
+        const muteBtn = document.getElementById('muteBtn');
+        const backBtn = document.getElementById('backBtn');
+
+        function updateMuteBtn() {
+            if (!muteBtn || !window.soundFX) return;
+            muteBtn.textContent = window.soundFX.isMuted() ? '🔇 已靜音' : '🔊 音樂開';
+        }
+
+        if (muteBtn) {
+            muteBtn.addEventListener('click', () => {
+                if (!window.soundFX) return;
+                window.soundFX.toggleMute();
+                updateMuteBtn();
+            });
+            updateMuteBtn();
+        }
+
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                window.soundFX?.stopBGM();
+            });
+        }
+
+        let holeEls = [];
+        let activeMoleIndex = -1;
+        let score = 0;
+        let bestScore = Number(localStorage.getItem('whackAMoleBest')) || 0;
+        let timeLeft = GAME_DURATION;
+        let combo = 0;
+        let isPlaying = false;
+
+        let countdownTimer = null;
+        let moleTimer = null;
+        let hideMoleTimer = null;
+
+        bestScoreEl.textContent = bestScore;
+
+        function createBoard() {
+            boardEl.innerHTML = '';
+            holeEls = [];
+
+            for (let i = 0; i < HOLE_COUNT; i++) {
+                const hole = document.createElement('div');
+                hole.className = 'hole';
+                hole.dataset.index = i;
+
+                const mole = document.createElement('div');
+                mole.className = 'mole';
+                mole.textContent = '🐹';
+
+                hole.appendChild(mole);
+                hole.addEventListener('pointerdown', () => handleWhack(i));
+                boardEl.appendChild(hole);
+                holeEls.push(hole);
+            }
+        }
+
+        function clearAllTimers() {
+            clearInterval(countdownTimer);
+            clearTimeout(moleTimer);
+            clearTimeout(hideMoleTimer);
+            countdownTimer = null;
+            moleTimer = null;
+            hideMoleTimer = null;
+        }
+
+        function hideCurrentMole() {
+            clearTimeout(hideMoleTimer);
+            hideMoleTimer = null;
+            if (activeMoleIndex !== -1 && holeEls[activeMoleIndex]) {
+                holeEls[activeMoleIndex].classList.remove('up');
+            }
+            activeMoleIndex = -1;
+        }
+
+        function pickNextHole() {
+            const candidates = [];
+            for (let i = 0; i < HOLE_COUNT; i++) {
+                if (i !== activeMoleIndex) candidates.push(i);
+            }
+            return candidates[Math.floor(Math.random() * candidates.length)];
+        }
+
+        function scheduleNextMole() {
+            if (!isPlaying) return;
+
+            const elapsedRatio = 1 - timeLeft / GAME_DURATION;
+            const minDelay = Math.max(260, 620 - elapsedRatio * 320);
+            const maxDelay = Math.max(460, 980 - elapsedRatio * 460);
+            const nextDelay = minDelay + Math.random() * (maxDelay - minDelay);
+
+            moleTimer = setTimeout(() => {
+                if (!isPlaying) return;
+                hideCurrentMole();
+
+                const idx = pickNextHole();
+                activeMoleIndex = idx;
+                holeEls[idx].classList.add('up');
+
+                const stayDuration = Math.max(480, 920 - elapsedRatio * 380);
+                hideMoleTimer = setTimeout(() => {
+                    if (activeMoleIndex === idx) {
+                        holeEls[idx].classList.remove('up');
+                        activeMoleIndex = -1;
+                        combo = 0;
+                        comboTextEl.textContent = '';
+                    }
+                }, stayDuration);
+
+                scheduleNextMole();
+            }, nextDelay);
+        }
+
+        function handleWhack(index) {
+            if (!isPlaying) return;
+            if (index !== activeMoleIndex) {
+                combo = 0;
+                comboTextEl.textContent = '';
+                window.soundFX?.playHit();
+                return;
+            }
+
+            combo += 1;
+            const bonus = Math.min(combo - 1, 5) * 2;
+            const pointsEarned = 10 + bonus;
+            score += pointsEarned;
+            scoreEl.textContent = score;
+            window.soundFX?.playScore();
+
+            if (score > bestScore) {
+                bestScore = score;
+                bestScoreEl.textContent = bestScore;
+                localStorage.setItem('whackAMoleBest', bestScore);
+            }
+
+            comboTextEl.textContent = combo >= 2 ? `${combo} 連擊！(+${pointsEarned})` : `+${pointsEarned}`;
+
+            const hole = holeEls[index];
+            hole.classList.remove('up');
+            hole.classList.add('hit');
+            setTimeout(() => hole.classList.remove('hit'), 160);
+
+            activeMoleIndex = -1;
+            clearTimeout(hideMoleTimer);
+        }
+
+        function startGame() {
+            clearAllTimers();
+            hideCurrentMole();
+
+            score = 0;
+            timeLeft = GAME_DURATION;
+            combo = 0;
+            isPlaying = true;
+
+            scoreEl.textContent = score;
+            timeLeftEl.textContent = timeLeft;
+            comboTextEl.textContent = '';
+            resultBannerEl.textContent = '挑戰進行中！快速點擊冒出來的地鼠！';
+            startBtn.disabled = true;
+
+            window.soundFX?.startSynthBGM('action');
+            scheduleNextMole();
+
+            countdownTimer = setInterval(() => {
+                timeLeft -= 1;
+                timeLeftEl.textContent = timeLeft;
+
+                if (timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function endGame() {
+            isPlaying = false;
+            clearAllTimers();
+            hideCurrentMole();
+            window.soundFX?.stopBGM();
+            window.soundFX?.playGameOver();
+            startBtn.disabled = false;
+            startBtn.textContent = '再玩一次';
+            comboTextEl.textContent = '';
+            resultBannerEl.textContent = `時間到！本次得分 ${score} 分，最高紀錄 ${bestScore} 分。`;
+        }
+
+        startBtn.addEventListener('click', startGame);
+        createBoard();
+    </script>
+</body>
+</html>

@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>數獨 - GAME HUB</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --cell-bg: #1e293b;
+            --cell-selected: #1d4ed8;
+            --cell-highlight: #273549;
+            --cell-same-num: #1e3a5f;
+            --fixed-color: #f8fafc;
+            --user-color: #38bdf8;
+            --error-color: #f43f5e;
+            --win-color: #4ade80;
+            --primary-color: #38bdf8;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            text-decoration: none;
+            color: var(--text-main);
+            background-color: var(--panel-bg);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            background-color: #334155;
+            border-color: var(--primary-color);
+            transform: translateX(-3px);
+        }
+
+        .game-wrapper {
+            width: 100%;
+            max-width: 460px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.85rem;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--primary-color);
+        }
+
+        .top-controls {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .diff-group {
+            display: flex;
+            gap: 0.4rem;
+        }
+
+        .diff-btn {
+            padding: 0.4rem 0.75rem;
+            border-radius: 7px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background-color: var(--panel-bg);
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .diff-btn.active {
+            background-color: var(--primary-color);
+            color: #0f172a;
+            font-weight: bold;
+            border-color: transparent;
+        }
+
+        .right-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.45rem;
+        }
+
+        .timer-box {
+            background-color: var(--panel-bg);
+            padding: 0.4rem 0.8rem;
+            border-radius: 7px;
+            font-size: 0.88rem;
+            color: var(--text-muted);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .timer-box span {
+            color: var(--primary-color);
+            font-weight: bold;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .mute-btn {
+            padding: 0.4rem 0.7rem;
+            border-radius: 7px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background-color: var(--panel-bg);
+            color: var(--text-main);
+            font-size: 0.82rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .mute-btn:hover {
+            background-color: #334155;
+        }
+
+        .board {
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            grid-template-rows: repeat(9, 1fr);
+            background-color: #64748b;
+            border: 3px solid #94a3b8;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+            user-select: none;
+        }
+
+        .cell {
+            background-color: var(--cell-bg);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.35rem;
+            font-weight: 700;
+            cursor: pointer;
+            position: relative;
+            transition: background-color 0.1s;
+        }
+
+        .cell.border-right-thick {
+            border-right: 2.5px solid #94a3b8;
+        }
+        .cell.border-bottom-thick {
+            border-bottom: 2.5px solid #94a3b8;
+        }
+
+        .cell.highlight {
+            background-color: var(--cell-highlight);
+        }
+
+        .cell.same-num {
+            background-color: var(--cell-same-num);
+        }
+
+        .cell.selected {
+            background-color: var(--cell-selected);
+        }
+
+        .cell.fixed {
+            color: var(--fixed-color);
+        }
+
+        .cell.user-val {
+            color: var(--user-color);
+        }
+
+        .cell.error {
+            color: var(--error-color);
+            background-color: rgba(244, 63, 94, 0.16);
+        }
+
+        .notes-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(3, 1fr);
+            width: 100%;
+            height: 100%;
+            padding: 2px;
+        }
+
+        .note-item {
+            font-size: 0.58rem;
+            line-height: 1;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+        }
+
+        .action-bar {
+            width: 100%;
+            display: flex;
+            gap: 0.45rem;
+            justify-content: space-between;
+            flex-wrap: wrap;
+        }
+
+        .act-btn {
+            flex: 1;
+            min-width: 72px;
+            padding: 0.5rem 0.6rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background-color: var(--panel-bg);
+            color: var(--text-main);
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .act-btn:hover {
+            background-color: #334155;
+        }
+
+        .act-btn.active {
+            background-color: var(--primary-color);
+            color: #0f172a;
+            border-color: transparent;
+        }
+
+        .numpad {
+            width: 100%;
+            display: grid;
+            grid-template-columns: repeat(9, 1fr);
+            gap: 0.4rem;
+        }
+
+        .num-btn {
+            aspect-ratio: 1 / 1.15;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background-color: var(--panel-bg);
+            color: var(--text-main);
+            font-size: 1.15rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .num-btn:hover {
+            background-color: #334155;
+            border-color: var(--primary-color);
+        }
+
+        .status-text {
+            min-height: 1.4rem;
+            font-size: 0.95rem;
+            font-weight: bold;
+            text-align: center;
+            color: var(--text-muted);
+        }
+
+        .status-text.win {
+            color: var(--win-color);
+        }
+
+        @media (max-width: 600px) {
+            .back-btn {
+                position: static;
+                align-self: flex-start;
+                margin-bottom: 0.4rem;
+            }
+            .cell {
+                font-size: 1.05rem;
+            }
+            .num-btn {
+                font-size: 1rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="../index.html" class="back-btn" id="backBtn">⬅ 返回遊戲大廳</a>
+
+    <div class="game-wrapper">
+        <h1>🔢 數獨</h1>
+
+        <div class="top-controls">
+            <div class="diff-group">
+                <button type="button" class="diff-btn active" data-diff="easy">簡單</button>
+                <button type="button" class="diff-btn" data-diff="medium">中等</button>
+                <button type="button" class="diff-btn" data-diff="hard">困難</button>
+            </div>
+            <div class="right-controls">
+                <div class="timer-box">時間: <span id="timer">00:00</span></div>
+                <button type="button" class="mute-btn" id="muteBtn">🔊 音樂開</button>
+            </div>
+        </div>
+
+        <div class="board" id="board"></div>
+
+        <div class="action-bar">
+            <button type="button" class="act-btn" id="noteBtn">✏️ 筆記：關</button>
+            <button type="button" class="act-btn" id="eraseBtn">🧹 清除</button>
+            <button type="button" class="act-btn" id="hintBtn">💡 提示</button>
+            <button type="button" class="act-btn" id="newGameBtn">🔄 新題目</button>
+        </div>
+
+        <div class="numpad" id="numpad"></div>
+
+        <div class="status-text" id="statusText">點選空格後輸入 1–9，每行、每列與每個 3×3 宮格不可重複</div>
+    </div>
+
+    <script src="sound.js" onerror="const s=document.createElement('script');s.src='games/sound.js';document.body.appendChild(s);"></script>
+    <script>
+        const DIFF_CLUES = {
+            easy: 42,
+            medium: 34,
+            hard: 27
+        };
+
+        const boardEl = document.getElementById('board');
+        const numpadEl = document.getElementById('numpad');
+        const timerEl = document.getElementById('timer');
+        const statusEl = document.getElementById('statusText');
+        const noteBtn = document.getElementById('noteBtn');
+        const eraseBtn = document.getElementById('eraseBtn');
+        const hintBtn = document.getElementById('hintBtn');
+        const newGameBtn = document.getElementById('newGameBtn');
+        const diffBtns = document.querySelectorAll('.diff-btn');
+        const muteBtn = document.getElementById('muteBtn');
+        const backBtn = document.getElementById('backBtn');
+
+        function updateMuteBtn() {
+            if (!muteBtn || !window.soundFX) return;
+            muteBtn.textContent = window.soundFX.isMuted() ? '🔇 已靜音' : '🔊 音樂開';
+        }
+
+        if (muteBtn) {
+            muteBtn.addEventListener('click', () => {
+                if (!window.soundFX) return;
+                window.soundFX.toggleMute();
+                updateMuteBtn();
+            });
+            updateMuteBtn();
+        }
+
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                window.soundFX?.stopBGM();
+            });
+        }
+
+        let difficulty = 'easy';
+        let solution = [];
+        let puzzle = [];
+        let userGrid = [];
+        let notesGrid = [];
+        let selected = { r: 0, c: 0 };
+        let noteMode = false;
+        let solvedGame = false;
+        let seconds = 0;
+        let timerId = null;
+        let bgmStarted = false;
+
+        function ensureBGM() {
+            if (!bgmStarted) {
+                window.soundFX?.startSynthBGM('puzzle');
+                bgmStarted = true;
+            }
+        }
+
+        function shuffle(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        function isValidPlacement(grid, r, c, num) {
+            for (let i = 0; i < 9; i++) {
+                if (grid[r][i] === num || grid[i][c] === num) return false;
+            }
+            const boxR = Math.floor(r / 3) * 3;
+            const boxC = Math.floor(c / 3) * 3;
+            for (let dr = 0; dr < 3; dr++) {
+                for (let dc = 0; dc < 3; dc++) {
+                    if (grid[boxR + dr][boxC + dc] === num) return false;
+                }
+            }
+            return true;
+        }
+
+        function generateSolvedBoard() {
+            const grid = Array.from({ length: 9 }, () => Array(9).fill(0));
+
+            function fill(pos) {
+                if (pos === 81) return true;
+                const r = Math.floor(pos / 9);
+                const c = pos % 9;
+                const nums = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+                for (const num of nums) {
+                    if (isValidPlacement(grid, r, c, num)) {
+                        grid[r][c] = num;
+                        if (fill(pos + 1)) return true;
+                        grid[r][c] = 0;
+                    }
+                }
+                return false;
+            }
+
+            fill(0);
+            return grid;
+        }
+
+        function createPuzzleFromSolution(sol, cluesCount) {
+            const board = sol.map(row => [...row]);
+            const positions = shuffle(Array.from({ length: 81 }, (_, idx) => idx));
+            const toRemove = 81 - cluesCount;
+
+            for (let i = 0; i < toRemove; i++) {
+                const idx = positions[i];
+                const r = Math.floor(idx / 9);
+                const c = idx % 9;
+                board[r][c] = 0;
+            }
+            return board;
+        }
+
+        function formatTime(sec) {
+            const m = String(Math.floor(sec / 60)).padStart(2, '0');
+            const s = String(sec % 60).padStart(2, '0');
+            return `${m}:${s}`;
+        }
+
+        function startTimer() {
+            clearInterval(timerId);
+            seconds = 0;
+            timerEl.textContent = formatTime(0);
+            timerId = setInterval(() => {
+                if (!solvedGame) {
+                    seconds += 1;
+                    timerEl.textContent = formatTime(seconds);
+                }
+            }, 1000);
+        }
+
+        function initGame() {
+            solvedGame = false;
+            statusEl.textContent = '點選空格後輸入 1–9，每行、每列與每個 3×3 宮格不可重複';
+            statusEl.classList.remove('win');
+
+            solution = generateSolvedBoard();
+            puzzle = createPuzzleFromSolution(solution, DIFF_CLUES[difficulty]);
+            userGrid = puzzle.map(row => [...row]);
+            notesGrid = Array.from({ length: 9 }, () =>
+                Array.from({ length: 9 }, () => new Set())
+            );
+
+            let found = false;
+            for (let r = 0; r < 9 && !found; r++) {
+                for (let c = 0; c < 9 && !found; c++) {
+                    if (puzzle[r][c] === 0) {
+                        selected = { r, c };
+                        found = true;
+                    }
+                }
+            }
+
+            startTimer();
+            renderBoard();
+        }
+
+        function isConflict(r, c, val) {
+            if (!val) return false;
+            for (let i = 0; i < 9; i++) {
+                if (i !== c && userGrid[r][i] === val) return true;
+                if (i !== r && userGrid[i][c] === val) return true;
+            }
+            const boxR = Math.floor(r / 3) * 3;
+            const boxC = Math.floor(c / 3) * 3;
+            for (let dr = 0; dr < 3; dr++) {
+                for (let dc = 0; dc < 3; dc++) {
+                    const nr = boxR + dr;
+                    const nc = boxC + dc;
+                    if ((nr !== r || nc !== c) && userGrid[nr][nc] === val) return true;
+                }
+            }
+            return false;
+        }
+
+        function clearRelatedNotes(r, c, num) {
+            for (let i = 0; i < 9; i++) {
+                notesGrid[r][i].delete(num);
+                notesGrid[i][c].delete(num);
+            }
+            const boxR = Math.floor(r / 3) * 3;
+            const boxC = Math.floor(c / 3) * 3;
+            for (let dr = 0; dr < 3; dr++) {
+                for (let dc = 0; dc < 3; dc++) {
+                    notesGrid[boxR + dr][boxC + dc].delete(num);
+                }
+            }
+        }
+
+        function inputNumber(num) {
+            if (solvedGame) return;
+            ensureBGM();
+
+            const { r, c } = selected;
+            if (puzzle[r][c] !== 0) return;
+
+            if (noteMode) {
+                if (userGrid[r][c] !== 0) return;
+                if (notesGrid[r][c].has(num)) {
+                    notesGrid[r][c].delete(num);
+                } else {
+                    notesGrid[r][c].add(num);
+                }
+                window.soundFX?.playClick();
+                renderBoard();
+                return;
+            }
+
+            userGrid[r][c] = num;
+            notesGrid[r][c].clear();
+            clearRelatedNotes(r, c, num);
+            window.soundFX?.playClick();
+            renderBoard();
+            checkCompletion();
+        }
+
+        function eraseSelected() {
+            if (solvedGame) return;
+            ensureBGM();
+            const { r, c } = selected;
+            if (puzzle[r][c] !== 0) return;
+            userGrid[r][c] = 0;
+            notesGrid[r][c].clear();
+            window.soundFX?.playClick();
+            renderBoard();
+        }
+
+        function giveHint() {
+            if (solvedGame) return;
+            ensureBGM();
+            const { r, c } = selected;
+            if (puzzle[r][c] === 0 && userGrid[r][c] !== solution[r][c]) {
+                userGrid[r][c] = solution[r][c];
+                notesGrid[r][c].clear();
+                clearRelatedNotes(r, c, solution[r][c]);
+                window.soundFX?.playClick();
+                renderBoard();
+                checkCompletion();
+                return;
+            }
+
+            for (let row = 0; row < 9; row++) {
+                for (let col = 0; col < 9; col++) {
+                    if (puzzle[row][col] === 0 && userGrid[row][col] !== solution[row][col]) {
+                        selected = { r: row, c: col };
+                        userGrid[row][col] = solution[row][col];
+                        notesGrid[row][col].clear();
+                        clearRelatedNotes(row, col, solution[row][col]);
+                        window.soundFX?.playClick();
+                        renderBoard();
+                        checkCompletion();
+                        return;
+                    }
+                }
+            }
+        }
+
+        function checkCompletion() {
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    if (userGrid[r][c] !== solution[r][c]) return;
+                }
+            }
+            solvedGame = true;
+            clearInterval(timerId);
+            window.soundFX?.stopBGM();
+            window.soundFX?.playWin();
+            statusEl.textContent = `🎉 恭喜完成數獨！耗時 ${formatTime(seconds)}`;
+            statusEl.classList.add('win');
+        }
+
+        function renderBoard() {
+            boardEl.innerHTML = '';
+            const selVal = userGrid[selected.r][selected.c];
+            const selBoxR = Math.floor(selected.r / 3);
+            const selBoxC = Math.floor(selected.c / 3);
+
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'cell';
+
+                    if (c === 2 || c === 5) cell.classList.add('border-right-thick');
+                    if (r === 2 || r === 5) cell.classList.add('border-bottom-thick');
+
+                    const sameRowOrCol = r === selected.r || c === selected.c;
+                    const sameBox = Math.floor(r / 3) === selBoxR && Math.floor(c / 3) === selBoxC;
+
+                    if (r === selected.r && c === selected.c) {
+                        cell.classList.add('selected');
+                    } else if (sameRowOrCol || sameBox) {
+                        cell.classList.add('highlight');
+                    }
+
+                    const val = userGrid[r][c];
+                    if (val !== 0 && !(r === selected.r && c === selected.c) && val === selVal) {
+                        cell.classList.add('same-num');
+                    }
+
+                    if (puzzle[r][c] !== 0) {
+                        cell.classList.add('fixed');
+                        cell.textContent = puzzle[r][c];
+                    } else if (val !== 0) {
+                        cell.classList.add('user-val');
+                        if (isConflict(r, c, val)) {
+                            cell.classList.add('error');
+                        }
+                        cell.textContent = val;
+                    } else if (notesGrid[r][c].size > 0) {
+                        const notesDiv = document.createElement('div');
+                        notesDiv.className = 'notes-grid';
+                        for (let n = 1; n <= 9; n++) {
+                            const span = document.createElement('span');
+                            span.className = 'note-item';
+                            span.textContent = notesGrid[r][c].has(n) ? n : '';
+                            notesDiv.appendChild(span);
+                        }
+                        cell.appendChild(notesDiv);
+                    }
+
+                    cell.addEventListener('click', () => {
+                        selected = { r, c };
+                        renderBoard();
+                    });
+
+                    boardEl.appendChild(cell);
+                }
+            }
+        }
+
+        function createNumpad() {
+            numpadEl.innerHTML = '';
+            for (let n = 1; n <= 9; n++) {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'num-btn';
+                btn.textContent = n;
+                btn.addEventListener('click', () => inputNumber(n));
+                numpadEl.appendChild(btn);
+            }
+        }
+
+        noteBtn.addEventListener('click', () => {
+            ensureBGM();
+            noteMode = !noteMode;
+            noteBtn.classList.toggle('active', noteMode);
+            noteBtn.textContent = noteMode ? '✏️ 筆記：開' : '✏️ 筆記：關';
+        });
+
+        eraseBtn.addEventListener('click', eraseSelected);
+        hintBtn.addEventListener('click', giveHint);
+        newGameBtn.addEventListener('click', () => {
+            ensureBGM();
+            initGame();
+        });
+
+        diffBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                ensureBGM();
+                diffBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                difficulty = btn.dataset.diff;
+                initGame();
+            });
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key >= '1' && e.key <= '9') {
+                inputNumber(Number(e.key));
+            } else if (e.key === 'Backspace' || e.key === 'Delete' || e.key === '0') {
+                eraseSelected();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                selected.r = (selected.r + 8) % 9;
+                renderBoard();
+            } else if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                selected.r = (selected.r + 1) % 9;
+                renderBoard();
+            } else if (e.key === 'ArrowLeft') {
+                e.preventDefault();
+                selected.c = (selected.c + 8) % 9;
+                renderBoard();
+            } else if (e.key === 'ArrowRight') {
+                e.preventDefault();
+                selected.c = (selected.c + 1) % 9;
+                renderBoard();
+            }
+        });
+
+        createNumpad();
+        initGame();
+    </script>
+</body>
+</html>

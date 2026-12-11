@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的專屬遊戲大廳</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --primary-color: #38bdf8;
+            --accent-color: #818cf8;
+            --favorite-color: #fb7185;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* 頂部導覽列 */
+        header {
+            background: rgba(30, 41, 59, 0.88);
+            backdrop-filter: blur(10px);
+            padding: 1.3rem 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1.8rem;
+            font-weight: bold;
+            background: linear-gradient(90deg, var(--primary-color), var(--accent-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+            flex-wrap: wrap;
+        }
+
+        .search-box input {
+            padding: 0.6rem 1.1rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            outline: none;
+            width: 220px;
+            transition: border-color 0.3s;
+        }
+
+        .search-box input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .top-btn {
+            padding: 0.55rem 0.95rem;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-size: 0.88rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .top-btn:hover {
+            border-color: var(--primary-color);
+            background-color: #1e293b;
+        }
+
+        .random-btn {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            color: #0f172a;
+            border: none;
+        }
+
+        .random-btn:hover {
+            opacity: 0.92;
+            transform: translateY(-1px);
+        }
+
+        /* 主要內容區 */
+        main {
+            max-width: 1200px;
+            width: 100%;
+            margin: 1.6rem auto 2rem;
+            padding: 0 2rem;
+            flex: 1;
+        }
+
+        /* 最近遊玩提示列 */
+        .last-played-bar {
+            background-color: var(--card-bg);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            border-radius: 10px;
+            padding: 0.75rem 1.1rem;
+            margin-bottom: 1.4rem;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.8rem;
+            flex-wrap: wrap;
+            font-size: 0.9rem;
+        }
+
+        .last-played-bar.visible {
+            display: flex;
+        }
+
+        .last-played-info {
+            color: var(--text-muted);
+        }
+
+        .last-played-info strong {
+            color: var(--text-main);
+        }
+
+        .quick-play-link {
+            text-decoration: none;
+            background-color: rgba(56, 189, 248, 0.16);
+            color: var(--primary-color);
+            border: 1px solid rgba(56, 189, 248, 0.4);
+            padding: 0.35rem 0.85rem;
+            border-radius: 7px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            transition: background-color 0.2s;
+        }
+
+        .quick-play-link:hover {
+            background-color: rgba(56, 189, 248, 0.28);
+        }
+
+        /* 分類按鈕區 */
+        .filters {
+            display: flex;
+            gap: 0.7rem;
+            margin-bottom: 1.8rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 0.5rem 1.15rem;
+            border-radius: 8px;
+            border: none;
+            background-color: var(--card-bg);
+            color: var(--text-muted);
+            cursor: pointer;
+            font-size: 0.92rem;
+            transition: all 0.25s;
+        }
+
+        .filter-btn:hover {
+            background-color: #334155;
+            color: var(--text-main);
+        }
+
+        .filter-btn.active {
+            background: linear-gradient(135deg, var(--primary-color), var(--accent-color));
+            color: #0f172a;
+            font-weight: bold;
+        }
+
+        /* 遊戲卡片網格 */
+        .game-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .game-card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            transition: transform 0.25s, box-shadow 0.25s, border-color 0.25s;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .game-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 24px rgba(0, 0, 0, 0.4);
+            border-color: rgba(56, 189, 248, 0.4);
+        }
+
+        .game-icon {
+            height: 132px;
+            background: linear-gradient(45deg, #1e293b, #334155);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.8rem;
+            position: relative;
+        }
+
+        .fav-btn {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            background-color: rgba(15, 23, 42, 0.72);
+            color: var(--text-muted);
+            font-size: 1.05rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.15s, color 0.2s, border-color 0.2s;
+        }
+
+        .fav-btn:hover {
+            transform: scale(1.08);
+            border-color: var(--favorite-color);
+        }
+
+        .fav-btn.active {
+            color: var(--favorite-color);
+            border-color: rgba(251, 113, 133, 0.6);
+            background-color: rgba(251, 113, 133, 0.16);
+        }
+
+        .game-info {
+            padding: 1.15rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .meta-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 0.5rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .game-tag {
+            font-size: 0.75rem;
+            color: var(--primary-color);
+            letter-spacing: 0.8px;
+            font-weight: 600;
+        }
+
+        .high-score-badge {
+            font-size: 0.75rem;
+            color: #fbbf24;
+            background-color: rgba(251, 191, 36, 0.12);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            padding: 0.15rem 0.5rem;
+            border-radius: 999px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .game-title {
+            font-size: 1.22rem;
+            margin-bottom: 0.45rem;
+        }
+
+        .game-desc {
+            color: var(--text-muted);
+            font-size: 0.88rem;
+            line-height: 1.45;
+            margin-bottom: 1.15rem;
+            flex: 1;
+        }
+
+        .play-btn {
+            display: block;
+            text-align: center;
+            text-decoration: none;
+            background-color: var(--primary-color);
+            color: #0f172a;
+            font-weight: bold;
+            padding: 0.68rem;
+            border-radius: 8px;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .play-btn:hover {
+            background-color: #7dd3fc;
+        }
+
+        .play-btn:active {
+            transform: scale(0.98);
+        }
+
+        footer {
+            text-align: center;
+            padding: 1.5rem;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        @media (max-width: 600px) {
+            main {
+                padding: 0 1rem;
+            }
+            header {
+                padding: 1.1rem 1rem;
+            }
+            .search-box input {
+                width: 100%;
+            }
+            .header-controls {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">🎮 GAME HUB</div>
+        <div class="header-controls">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="搜尋遊戲名稱...">
+            </div>
+            <button type="button" class="top-btn random-btn" id="randomBtn">🎲 隨機挑一款</button>
+            <button type="button" class="top-btn" id="muteBtn">🎵 休閒音樂：開</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="last-played-bar" id="lastPlayedBar">
+            <div class="last-played-info" id="lastPlayedText"></div>
+            <a href="#" class="quick-play-link" id="lastPlayedLink">繼續遊玩</a>
+        </div>
+
+        <div class="filters">
+            <button type="button" class="filter-btn active" data-category="all">全部遊戲</button>
+            <button type="button" class="filter-btn" data-category="favorites">⭐ 我的最愛</button>
+            <button type="button" class="filter-btn" data-category="arcade">街機經典</button>
+            <button type="button" class="filter-btn" data-category="puzzle">益智解謎</button>
+            <button type="button" class="filter-btn" data-category="action">動作反應</button>
+        </div>
+
+        <div class="game-grid" id="gameGrid"></div>
+    </main>
+
+    <footer>
+        &copy; 2026 我的遊戲網站 | 點擊卡片開始遊玩
+    </footer>
+
+    <script src="lobby-music.js" onerror="const s=document.createElement('script');s.src='games/lobby-music.js';document.body.appendChild(s);"></script>
+    <script>
+        const gamesData = [
+            {
+                id: "snake",
+                title: "經典貪吃蛇",
+                category: "arcade",
+                categoryName: "街機經典",
+                icon: "🐍",
+                description: "控制蛇吃掉蘋果變長，小心不要撞到牆壁或自己的身體！",
+                url: "games/snake.html",
+                scoreKey: "snakeHighScore",
+                scoreUnit: "分"
+            },
+            {
+                id: "2048",
+                title: "2048 數字方塊",
+                category: "puzzle",
+                categoryName: "益智解謎",
+                icon: "🔢",
+                description: "滑動並合併相同的數字，挑戰拼出 2048 方塊。",
+                url: "games/2048.html",
+                scoreKey: "game2048BestScore",
+                scoreUnit: "分"
+            },
+            {
+                id: "tic-tac-toe",
+                title: "井字遊戲",
+                category: "puzzle",
+                categoryName: "益智解謎",
+                icon: "❌",
+                description: "經典的圈圈叉叉對決，支援雙人同樂或挑戰電腦 AI。",
+                url: "games/tic-tac-toe.html"
+            },
+            {
+                id: "breakout",
+                title: "打磚塊",
+                category: "arcade",
+                categoryName: "街機經典",
+                icon: "🧱",
+                description: "移動底部的板子反彈小球，擊碎上方的所有磚塊。",
+                url: "games/breakout.html"
+            },
+            {
+                id: "whack-a-mole",
+                title: "打地鼠挑戰",
+                category: "action",
+                categoryName: "動作反應",
+                icon: "🐹",
+                description: "測試你的手速與反應力，在時間結束前敲擊最多地鼠！",
+                url: "games/whack-a-mole.html",
+                scoreKey: "whackAMoleBest",
+                scoreUnit: "分"
+            },
+            {
+                id: "minesweeper",
+                title: "踩地雷",
+                category: "puzzle",
+                categoryName: "益智解謎",
+                icon: "💣",
+                description: "根據數字提示推算地雷位置，考驗邏輯推理能力。",
+                url: "games/minesweeper.html"
+            },
+            {
+                id: "dino",
+                title: "小恐龍跑酷",
+                category: "action",
+                categoryName: "動作反應",
+                icon: "🦖",
+                description: "跳躍閃避仙人掌與飛鳥，隨著分數提升挑戰更快節奏！",
+                url: "games/dino.html",
+                scoreKey: "chromeDinoHighScore",
+                scoreUnit: "分"
+            },
+            {
+                id: "flappy-bird",
+                title: "Flappy Bird",
+                category: "arcade",
+                categoryName: "街機經典",
+                icon: "🐦",
+                description: "點擊或按空白鍵拍翅控制高度，精準穿過上下水管縫隙。",
+                url: "games/flappy-bird.html",
+                scoreKey: "flappyBirdBest",
+                scoreUnit: "分"
+            },
+            {
+                id: "sudoku",
+                title: "數獨",
+                category: "puzzle",
+                categoryName: "益智解謎",
+                icon: "🧩",
+                description: "在 9×9 盤面填入 1 到 9，讓每行、每列與每個 3×3 宮格都不重複。",
+                url: "games/sudoku.html"
+            },
+            {
+                id: "memory-match",
+                title: "記憶翻牌配對",
+                category: "puzzle",
+                categoryName: "益智解謎",
+                icon: "🃏",
+                description: "翻開卡片找出相同圖案，挑戰以最少步數與時間完成配對。",
+                url: "games/memory-match.html"
+            },
+            {
+                id: "typing-speed",
+                title: "打字速度挑戰",
+                category: "action",
+                categoryName: "動作反應",
+                icon: "⌨️",
+                description: "60 秒限時輸入句子，測試你的打字速度（WPM）與正確率。",
+                url: "games/typing-speed.html",
+                scoreKey: "typingSpeedBestWpm",
+                scoreUnit: " WPM"
+            }
+        ];
+
+        const gameGrid = document.getElementById('gameGrid');
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const searchInput = document.getElementById('searchInput');
+        const muteBtn = document.getElementById('muteBtn');
+        const randomBtn = document.getElementById('randomBtn');
+        const lastPlayedBar = document.getElementById('lastPlayedBar');
+        const lastPlayedText = document.getElementById('lastPlayedText');
+        const lastPlayedLink = document.getElementById('lastPlayedLink');
+
+        let currentCategory = 'all';
+        let currentSearch = '';
+        let lobbyStarted = false;
+        let favorites = loadFavorites();
+
+        function loadFavorites() {
+            try {
+                const raw = localStorage.getItem('gameHubFavorites');
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch {
+                return [];
+            }
+        }
+
+        function saveFavorites() {
+            localStorage.setItem('gameHubFavorites', JSON.stringify(favorites));
+        }
+
+        function toggleFavorite(gameId) {
+            if (favorites.includes(gameId)) {
+                favorites = favorites.filter(id => id !== gameId);
+            } else {
+                favorites.push(gameId);
+            }
+            saveFavorites();
+            renderGames();
+        }
+
+        function recordLastPlayed(game) {
+            localStorage.setItem('gameHubLastPlayed', JSON.stringify({
+                id: game.id,
+                title: game.title,
+                icon: game.icon,
+                url: game.url
+            }));
+        }
+
+        function renderLastPlayed() {
+            try {
+                const raw = localStorage.getItem('gameHubLastPlayed');
+                if (!raw) {
+                    lastPlayedBar.classList.remove('visible');
+                    return;
+                }
+                const last = JSON.parse(raw);
+                const matched = gamesData.find(g => g.id === last.id || g.url === last.url);
+                if (!matched) {
+                    lastPlayedBar.classList.remove('visible');
+                    return;
+                }
+                lastPlayedText.innerHTML = `上次遊玩：<strong>${matched.icon} ${matched.title}</strong>`;
+                lastPlayedLink.href = matched.url;
+                lastPlayedLink.onclick = () => {
+                    recordLastPlayed(matched);
+                    window.lobbyMusic?.stop();
+                };
+                lastPlayedBar.classList.add('visible');
+            } catch {
+                lastPlayedBar.classList.remove('visible');
+            }
+        }
+
+        function getHighScoreBadge(game) {
+            if (!game.scoreKey) return '';
+            const raw = localStorage.getItem(game.scoreKey);
+            const val = Number(raw);
+            if (!raw || Number.isNaN(val) || val <= 0) return '';
+            return `<span class="high-score-badge">🏆 最佳 ${val}${game.scoreUnit || ''}</span>`;
+        }
+
+        function updateMuteBtn() {
+            if (!muteBtn || !window.lobbyMusic) return;
+            muteBtn.textContent = window.lobbyMusic.isMuted() ? '🔇 休閒音樂：關' : '🎵 休閒音樂：開';
+        }
+
+        function startLobbyMusicOnce() {
+            if (!window.lobbyMusic || lobbyStarted) return;
+            lobbyStarted = true;
+            window.lobbyMusic.start();
+        }
+
+        if (muteBtn) {
+            muteBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (!window.lobbyMusic) return;
+                if (!lobbyStarted) {
+                    lobbyStarted = true;
+                    window.lobbyMusic.setMuted(false);
+                    window.lobbyMusic.start();
+                } else {
+                    window.lobbyMusic.toggleMute();
+                }
+                updateMuteBtn();
+            });
+            updateMuteBtn();
+        }
+
+        document.addEventListener('pointerdown', startLobbyMusicOnce, { once: true });
+        document.addEventListener('keydown', startLobbyMusicOnce, { once: true });
+
+        function getFilteredGames() {
+            return gamesData.filter(game => {
+                const matchCategory =
+                    currentCategory === 'all' ||
+                    (currentCategory === 'favorites' && favorites.includes(game.id)) ||
+                    game.category === currentCategory;
+                const matchSearch =
+                    game.title.toLowerCase().includes(currentSearch.toLowerCase()) ||
+                    game.description.toLowerCase().includes(currentSearch.toLowerCase());
+                return matchCategory && matchSearch;
+            });
+        }
+
+        function renderGames() {
+            gameGrid.innerHTML = '';
+            const filteredGames = getFilteredGames();
+
+            if (filteredGames.length === 0) {
+                const emptyMsg = currentCategory === 'favorites'
+                    ? '目前還沒有收藏的遊戲，點擊卡片右上角的愛心就能加入最愛 ❤️'
+                    : '找不到符合條件的遊戲 😢';
+                gameGrid.innerHTML = `<p style="color: #94a3b8; grid-column: 1/-1; text-align: center;">${emptyMsg}</p>`;
+                return;
+            }
+
+            filteredGames.forEach(game => {
+                const isFav = favorites.includes(game.id);
+                const card = document.createElement('div');
+                card.className = 'game-card';
+                card.innerHTML = `
+                    <div class="game-icon">
+                        <span>${game.icon}</span>
+                        <button type="button" class="fav-btn ${isFav ? 'active' : ''}" title="${isFav ? '取消最愛' : '加入最愛'}" aria-label="收藏最愛">
+                            ${isFav ? '♥' : '♡'}
+                        </button>
+                    </div>
+                    <div class="game-info">
+                        <div class="meta-row">
+                            <span class="game-tag">${game.categoryName}</span>
+                            ${getHighScoreBadge(game)}
+                        </div>
+                        <h3 class="game-title">${game.title}</h3>
+                        <p class="game-desc">${game.description}</p>
+                        <a href="${game.url}" class="play-btn">開始遊戲</a>
+                    </div>
+                `;
+
+                const favBtn = card.querySelector('.fav-btn');
+                favBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    startLobbyMusicOnce();
+                    window.lobbyMusic?.playClick();
+                    toggleFavorite(game.id);
+                });
+
+                const playLink = card.querySelector('.play-btn');
+                playLink.addEventListener('click', () => {
+                    recordLastPlayed(game);
+                    window.lobbyMusic?.stop();
+                });
+
+                gameGrid.appendChild(card);
+            });
+        }
+
+        randomBtn.addEventListener('click', () => {
+            startLobbyMusicOnce();
+            const candidates = getFilteredGames();
+            const pool = candidates.length > 0 ? candidates : gamesData;
+            const picked = pool[Math.floor(Math.random() * pool.length)];
+            recordLastPlayed(picked);
+            window.lobbyMusic?.stop();
+            window.location.href = picked.url;
+        });
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                startLobbyMusicOnce();
+                window.lobbyMusic?.playClick();
+
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+
+                currentCategory = btn.getAttribute('data-category');
+                renderGames();
+            });
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            startLobbyMusicOnce();
+            currentSearch = e.target.value;
+            renderGames();
+        });
+
+        renderLastPlayed();
+        renderGames();
+    </script>
+</body>
+</html>

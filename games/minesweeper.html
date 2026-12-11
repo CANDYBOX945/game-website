@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>踩地雷 - GAME HUB</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --panel-bg: #1e293b;
+            --cell-hidden: #334155;
+            --cell-hover: #475569;
+            --cell-revealed: #0f172a;
+            --primary-color: #38bdf8;
+            --danger-color: #f43f5e;
+            --win-color: #4ade80;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            text-decoration: none;
+            color: var(--text-main);
+            background-color: var(--panel-bg);
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .back-btn:hover {
+            background-color: #334155;
+            border-color: var(--primary-color);
+            transform: translateX(-3px);
+        }
+
+        .game-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.9rem;
+            max-width: 100%;
+        }
+
+        h1 {
+            font-size: 2rem;
+            color: var(--primary-color);
+        }
+
+        .toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .mode-btn, .flag-toggle-btn, .restart-btn, .mute-btn {
+            padding: 0.45rem 0.9rem;
+            border-radius: 8px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            background-color: var(--panel-bg);
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active, .flag-toggle-btn.active {
+            background-color: var(--primary-color);
+            color: #0f172a;
+            font-weight: bold;
+            border-color: transparent;
+        }
+
+        .restart-btn {
+            background-color: #334155;
+            color: var(--text-main);
+            font-weight: bold;
+        }
+
+        .restart-btn:hover {
+            background-color: #475569;
+        }
+
+        .mute-btn {
+            color: var(--text-main);
+            font-weight: bold;
+        }
+
+        .mute-btn:hover {
+            background-color: #334155;
+        }
+
+        .status-bar {
+            display: flex;
+            gap: 1.5rem;
+            background-color: var(--panel-bg);
+            padding: 0.6rem 1.4rem;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.06);
+            font-size: 1rem;
+        }
+
+        .status-bar span {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        .status-msg {
+            min-height: 1.4rem;
+            font-weight: bold;
+            font-size: 1rem;
+            text-align: center;
+        }
+
+        .board-scroll {
+            max-width: 95vw;
+            overflow-x: auto;
+            padding: 10px;
+            background-color: var(--panel-bg);
+            border-radius: 12px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 255, 255, 0.06);
+        }
+
+        .board {
+            display: grid;
+            gap: 4px;
+            user-select: none;
+        }
+
+        .cell {
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            border: none;
+            background-color: var(--cell-hidden);
+            color: var(--text-main);
+            font-size: 0.95rem;
+            font-weight: 800;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background-color 0.12s;
+        }
+
+        .cell:hover:not(.revealed):not(:disabled) {
+            background-color: var(--cell-hover);
+        }
+
+        .cell.revealed {
+            background-color: var(--cell-revealed);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            cursor: default;
+        }
+
+        .cell.mine-exploded {
+            background-color: rgba(244, 63, 94, 0.35);
+            border: 1px solid var(--danger-color);
+        }
+
+        .cell.mine-found {
+            background-color: rgba(244, 63, 94, 0.16);
+        }
+
+        .n1 { color: #38bdf8; }
+        .n2 { color: #4ade80; }
+        .n3 { color: #f87171; }
+        .n4 { color: #a78bfa; }
+        .n5 { color: #fb923c; }
+        .n6 { color: #2dd4bf; }
+        .n7 { color: #f472b6; }
+        .n8 { color: #e2e8f0; }
+
+        .hint {
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            text-align: center;
+        }
+
+        @media (max-width: 600px) {
+            .back-btn {
+                position: static;
+                align-self: flex-start;
+                margin-bottom: 0.4rem;
+            }
+            .cell {
+                width: 28px;
+                height: 28px;
+                font-size: 0.85rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <a href="../index.html" class="back-btn" id="backBtn">⬅ 返回遊戲大廳</a>
+
+    <div class="game-wrapper">
+        <h1>💣 踩地雷</h1>
+
+        <div class="toolbar">
+            <button type="button" class="mode-btn active" data-preset="beginner">初級 (9×9 / 10雷)</button>
+            <button type="button" class="mode-btn" data-preset="intermediate">中級 (16×16 / 40雷)</button>
+            <button type="button" class="flag-toggle-btn" id="flagModeBtn">🚩 插旗模式：關</button>
+            <button type="button" class="restart-btn" id="restartBtn">重開一局</button>
+            <button type="button" class="mute-btn" id="muteBtn">🔊 音樂開</button>
+        </div>
+
+        <div class="status-bar">
+            <div>剩餘地雷: <span id="minesLeft">10</span></div>
+            <div>時間: <span id="timer">0</span>s</div>
+        </div>
+
+        <div class="status-msg" id="statusMsg">點擊格子開始排雷</div>
+
+        <div class="board-scroll">
+            <div class="board" id="board"></div>
+        </div>
+
+        <div class="hint">左鍵翻開格子；右鍵（或開啟插旗模式點擊）標記地雷</div>
+    </div>
+
+    <script src="sound.js" onerror="const s=document.createElement('script');s.src='games/sound.js';document.body.appendChild(s);"></script>
+    <script>
+        const PRESETS = {
+            beginner: { rows: 9, cols: 9, mines: 10 },
+            intermediate: { rows: 16, cols: 16, mines: 40 }
+        };
+
+        const boardEl = document.getElementById('board');
+        const minesLeftEl = document.getElementById('minesLeft');
+        const timerEl = document.getElementById('timer');
+        const statusMsgEl = document.getElementById('statusMsg');
+        const restartBtn = document.getElementById('restartBtn');
+        const flagModeBtn = document.getElementById('flagModeBtn');
+        const modeBtns = document.querySelectorAll('.mode-btn');
+        const muteBtn = document.getElementById('muteBtn');
+        const backBtn = document.getElementById('backBtn');
+
+        function updateMuteBtn() {
+            if (!muteBtn || !window.soundFX) return;
+            muteBtn.textContent = window.soundFX.isMuted() ? '🔇 已靜音' : '🔊 音樂開';
+        }
+
+        if (muteBtn) {
+            muteBtn.addEventListener('click', () => {
+                if (!window.soundFX) return;
+                window.soundFX.toggleMute();
+                updateMuteBtn();
+            });
+            updateMuteBtn();
+        }
+
+        if (backBtn) {
+            backBtn.addEventListener('click', () => {
+                window.soundFX?.stopBGM();
+            });
+        }
+
+        let currentPreset = 'beginner';
+        let rows = PRESETS.beginner.rows;
+        let cols = PRESETS.beginner.cols;
+        let totalMines = PRESETS.beginner.mines;
+
+        let grid = [];
+        let minesPlaced = false;
+        let gameOver = false;
+        let flagMode = false;
+        let flagCount = 0;
+        let revealedCount = 0;
+        let seconds = 0;
+        let timerId = null;
+
+        function stopTimer() {
+            clearInterval(timerId);
+            timerId = null;
+        }
+
+        function startTimer() {
+            if (timerId) return;
+            timerId = setInterval(() => {
+                seconds += 1;
+                timerEl.textContent = seconds;
+            }, 1000);
+        }
+
+        function initGame() {
+            stopTimer();
+            seconds = 0;
+            timerEl.textContent = '0';
+
+            const cfg = PRESETS[currentPreset];
+            rows = cfg.rows;
+            cols = cfg.cols;
+            totalMines = cfg.mines;
+
+            minesPlaced = false;
+            gameOver = false;
+            flagCount = 0;
+            revealedCount = 0;
+
+            minesLeftEl.textContent = totalMines;
+            statusMsgEl.textContent = '點擊格子開始排雷';
+            statusMsgEl.style.color = '#f8fafc';
+
+            grid = Array.from({ length: rows }, (_, r) =>
+                Array.from({ length: cols }, (_, c) => ({
+                    r,
+                    c,
+                    isMine: false,
+                    revealed: false,
+                    flagged: false,
+                    adjacentMines: 0
+                }))
+            );
+
+            renderBoard();
+        }
+
+        function placeMines(safeR, safeC) {
+            let placed = 0;
+            while (placed < totalMines) {
+                const r = Math.floor(Math.random() * rows);
+                const c = Math.floor(Math.random() * cols);
+
+                const isSafeZone = Math.abs(r - safeR) <= 1 && Math.abs(c - safeC) <= 1;
+                if (!grid[r][c].isMine && !isSafeZone) {
+                    grid[r][c].isMine = true;
+                    placed += 1;
+                }
+            }
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (grid[r][c].isMine) continue;
+                    grid[r][c].adjacentMines = getNeighbors(r, c).filter(n => n.isMine).length;
+                }
+            }
+
+            minesPlaced = true;
+            window.soundFX?.startSynthBGM('puzzle');
+        }
+
+        function getNeighbors(r, c) {
+            const list = [];
+            for (let dr = -1; dr <= 1; dr++) {
+                for (let dc = -1; dc <= 1; dc++) {
+                    if (dr === 0 && dc === 0) continue;
+                    const nr = r + dr;
+                    const nc = c + dc;
+                    if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
+                        list.push(grid[nr][nc]);
+                    }
+                }
+            }
+            return list;
+        }
+
+        function revealCell(r, c) {
+            const cell = grid[r][c];
+            if (cell.revealed || cell.flagged) return;
+
+            if (!minesPlaced) {
+                placeMines(r, c);
+                startTimer();
+            }
+
+            cell.revealed = true;
+            revealedCount += 1;
+
+            if (cell.isMine) {
+                handleLose(r, c);
+                return;
+            }
+
+            window.soundFX?.playClick();
+
+            if (cell.adjacentMines === 0) {
+                const queue = [cell];
+                while (queue.length > 0) {
+                    const curr = queue.shift();
+                    for (const n of getNeighbors(curr.r, curr.c)) {
+                        if (!n.revealed && !n.flagged && !n.isMine) {
+                            n.revealed = true;
+                            revealedCount += 1;
+                            if (n.adjacentMines === 0) {
+                                queue.push(n);
+                            }
+                        }
+                    }
+                }
+            }
+
+            checkWin();
+            renderBoard();
+        }
+
+        function toggleFlag(r, c) {
+            if (gameOver) return;
+            const cell = grid[r][c];
+            if (cell.revealed) return;
+
+            cell.flagged = !cell.flagged;
+            flagCount += cell.flagged ? 1 : -1;
+            minesLeftEl.textContent = totalMines - flagCount;
+            window.soundFX?.playClick();
+            renderBoard();
+        }
+
+        function checkWin() {
+            const safeCellsTotal = rows * cols - totalMines;
+            if (revealedCount === safeCellsTotal && !gameOver) {
+                gameOver = true;
+                stopTimer();
+                window.soundFX?.stopBGM();
+                window.soundFX?.playWin();
+
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (grid[r][c].isMine) grid[r][c].flagged = true;
+                    }
+                }
+                flagCount = totalMines;
+                minesLeftEl.textContent = 0;
+
+                statusMsgEl.textContent = `恭喜通關！耗時 ${seconds} 秒`;
+                statusMsgEl.style.color = '#4ade80';
+            }
+        }
+
+        function handleLose(explodedR, explodedC) {
+            gameOver = true;
+            stopTimer();
+            window.soundFX?.stopBGM();
+            window.soundFX?.playGameOver();
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (grid[r][c].isMine) {
+                        grid[r][c].revealed = true;
+                    }
+                }
+            }
+
+            statusMsgEl.textContent = '踩到地雷了！遊戲結束';
+            statusMsgEl.style.color = '#f43f5e';
+            renderBoard(explodedR, explodedC);
+        }
+
+        function renderBoard(explodedR = -1, explodedC = -1) {
+            boardEl.style.gridTemplateColumns = `repeat(${cols}, auto)`;
+            boardEl.innerHTML = '';
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    const cell = grid[r][c];
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'cell';
+
+                    if (cell.revealed) {
+                        btn.classList.add('revealed');
+                        if (cell.isMine) {
+                            btn.textContent = '💣';
+                            btn.classList.add(r === explodedR && c === explodedC ? 'mine-exploded' : 'mine-found');
+                        } else if (cell.adjacentMines > 0) {
+                            btn.textContent = cell.adjacentMines;
+                            btn.classList.add(`n${cell.adjacentMines}`);
+                        }
+                    } else if (cell.flagged) {
+                        btn.textContent = '🚩';
+                    }
+
+                    btn.disabled = gameOver && !cell.revealed;
+
+                    btn.addEventListener('click', () => {
+                        if (gameOver) return;
+                        if (flagMode) {
+                            toggleFlag(r, c);
+                        } else {
+                            revealCell(r, c);
+                        }
+                    });
+
+                    btn.addEventListener('contextmenu', (e) => {
+                        e.preventDefault();
+                        toggleFlag(r, c);
+                    });
+
+                    boardEl.appendChild(btn);
+                }
+            }
+        }
+
+        flagModeBtn.addEventListener('click', () => {
+            flagMode = !flagMode;
+            flagModeBtn.classList.toggle('active', flagMode);
+            flagModeBtn.textContent = flagMode ? '🚩 插旗模式：開' : '🚩 插旗模式：關';
+        });
+
+        modeBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                modeBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentPreset = btn.dataset.preset;
+                window.soundFX?.stopBGM();
+                initGame();
+            });
+        });
+
+        restartBtn.addEventListener('click', () => {
+            window.soundFX?.stopBGM();
+            initGame();
+        });
+
+        initGame();
+    </script>
+</body>
+</html>
